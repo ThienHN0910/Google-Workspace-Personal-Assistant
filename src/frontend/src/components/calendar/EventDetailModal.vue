@@ -66,7 +66,7 @@
           <i class="pi pi-align-left"></i>
           <div>
             <strong>Mô tả:</strong>
-            <p>{{ event.description }}</p>
+            <div class="event-description-html" v-html="sanitize(event.description)"></div>
           </div>
         </div>
 
@@ -96,6 +96,7 @@
 
 <script setup lang="ts">
 import { getEventColor } from './calendarConstants';
+import { sanitize } from '@/composables/useSanitize';
 
 defineProps<{
   visible: boolean;
@@ -192,6 +193,19 @@ const getMeetingServiceLabel = (url?: string | null): string => {
     i { color: #818cf8; font-size: 1.1rem; margin-top: 0.15rem; }
     strong { font-size: 0.85rem; color: #cbd5e1; }
     p { margin: 0.15rem 0 0; font-size: 0.9rem; color: #f8fafc; }
+
+    .event-description-html {
+      margin-top: 0.25rem;
+      font-size: 0.88rem;
+      color: #e2e8f0;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+
+      :deep(a) { color: #38bdf8; text-decoration: underline; }
+      :deep(ul), :deep(ol) { margin: 0.35rem 0; padding-left: 1.2rem; }
+      :deep(p) { margin: 0.25rem 0; }
+    }
   }
 }
 

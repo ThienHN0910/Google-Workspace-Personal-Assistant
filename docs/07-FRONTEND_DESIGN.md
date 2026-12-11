@@ -218,41 +218,34 @@ $spacing: 4px 8px 12px 16px 20px 24px 32px 40px 48px;
 ## 4. Vue Router Structure
 
 ```typescript
-const routes = [
-  {
-    path: '/login',
-    component: AuthLayout,
-    children: [
-      { path: '', name: 'login', component: LoginView }
-    ]
-  },
-  {
-    path: '/',
-    component: DefaultLayout,
-    meta: { requiresAuth: true },
-    children: [
-      { path: '', redirect: '/dashboard' },
-      { path: 'dashboard', name: 'dashboard', component: DashboardView },
-      { path: 'email', name: 'email-ops', component: EmailOpsView },
-      { path: 'calendar', name: 'calendar', component: CalendarView },
-      { path: 'finance', name: 'finance', component: FinanceView },
-      { path: 'drive', name: 'drive-guard', component: DriveGuardView },
-      { path: 'settings', name: 'settings', component: SettingsView },
-    ]
-  },
-  {
-    path: '/admin',
-    component: AdminLayout,
-    meta: { requiresAuth: true, requiresAdmin: true },
-    children: [
-      { path: '', name: 'admin', component: AdminView },
-      { path: 'users', name: 'admin-users', component: UserManagementView },
-      { path: 'jobs', name: 'admin-jobs', component: JobMonitorView },
-      { path: 'system', name: 'admin-system', component: SystemSettingsView },
-    ]
-  },
-  { path: '/:pathMatch(.*)*', component: NotFoundView }
-];
+// Public routes (`PublicLayout` / standalone `LoginView`, SEO `index, follow`)
+/public/calendar            // PublicCalendarView (Khung giờ bận/rảnh cho khách)
+/privacy                    // PrivacyPolicyView
+/policy -> /privacy         // Redirect
+/terms                      // TermsOfServiceView
+/login                      // LoginView (Cổng điều hành Google OAuth)
+
+// Protected Admin routes (`DefaultLayout`, requiresAuth, SEO `noindex, nofollow, noarchive`)
+/ -> /dashboard             // Redirect
+/dashboard                  // DashboardView
+/email                      // EmailOpsView (Inbox; alias: /email/inbox)
+/email/reviews              // EmailOpsView (tab: 'reviews')
+/email/drafts               // EmailOpsView (tab: 'drafts')
+/email/rules                // EmailOpsView (tab: 'rules')
+/email/logs                 // EmailOpsView (tab: 'logs')
+/calendar                   // CalendarView (Lưới lịch Google Calendar)
+/calendar/extracted         // CalendarView (tab: 'extracted')
+/finance                    // FinanceView
+/tasks                      // TasksView
+/drive-guard                // DriveGuardView
+/background-jobs            // BackgroundJobsView (Lịch trình sắp tới)
+/background-jobs/history    // BackgroundJobsView (tab: 'history')
+/settings                   // SettingsView (Tác vụ & Chu kỳ; alias: /settings/jobs)
+/settings/alerts            // SettingsView (tab: 'alerts')
+/settings/ai                // SettingsView (tab: 'ai')
+/settings/storage           // SettingsView (tab: 'storage')
+/:pathMatch(.*)* -> /login  // Fallback
+// Lưu ý: Các link cũ dạng `?tab=...` vẫn được `useTabRoute` tự động chuyển hướng sang path chuẩn.
 ```
 
 ---

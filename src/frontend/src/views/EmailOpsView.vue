@@ -8,7 +8,6 @@
         <div class="title-text">
           <div class="title-row">
             <h1>Email Operations & AI Hub</h1>
-            <span class="version-tag">UC01 • UC02</span>
           </div>
           <p class="subtitle">Quản lý hộp thư, tự động dọn dẹp và phê duyệt phản hồi thông minh</p>
         </div>
@@ -158,7 +157,7 @@
         <button 
           class="subnav-btn" 
           :class="{ active: logsSubTab === 'summaries' }" 
-          @click="logsSubTab = 'summaries'"
+          @click="logsSubTab = 'summaries'; if (cleanupLogs.length === 0 && !loadingLogs) fetchLogs(1);"
         >
           <i class="pi pi-chart-bar"></i> Thống kê theo đợt dọn dẹp
         </button>
@@ -171,7 +170,8 @@
 
       <!-- Sub-tab 2: Execution Summaries (CleanupLog) -->
       <div v-else>
-        <div v-if="cleanupLogs.length === 0" class="empty-state">
+        <LoadingSpinner v-if="loadingLogs && cleanupLogs.length === 0" text="Đang tải nhật ký đợt dọn dẹp..." />
+        <div v-else-if="cleanupLogs.length === 0" class="empty-state">
           <i class="pi pi-history"></i>
           <p>Chưa có nhật ký dọn dẹp nào.</p>
         </div>
@@ -286,7 +286,7 @@ const showComposeModal = ref(false);
 const pendingDrafts = ref<any[]>([]);
 const loadingDrafts = ref(false);
 
-const activeTab = useTabRoute(['inbox', 'reviews', 'drafts', 'rules', 'logs'] as const, 'inbox');
+const activeTab = useTabRoute(['inbox', 'reviews', 'drafts', 'rules', 'logs'] as const, 'inbox', '/email');
 const logsSubTab = ref<'actions' | 'summaries'>('actions');
 const emails = ref<any[]>([]);
 const cleanupLogs = ref<any[]>([]);
@@ -533,7 +533,7 @@ const handleRejectDraft = async ({ id }: { id: string }) => {
 };
 
 const pageLogs = ref(1);
-const hasMoreLogs = ref(true);
+const hasMoreLogs = ref(false);
 const loadingLogs = ref(false);
 
 const fetchLogs = async (page = 1) => {
@@ -567,10 +567,9 @@ watch(activeTab, (newTab) => {
   if (newTab === 'reviews') fetchPendingReviewsCount();
   if (newTab === 'drafts') fetchPendingDrafts();
   if (newTab === 'logs' && cleanupLogs.value.length === 0) fetchLogs(1);
-});
+}, { immediate: true });
 
 onMounted(() => {
-  fetchInbox();
   fetchPendingDrafts();
   fetchPendingReviewsCount();
 });
@@ -828,12 +827,10 @@ onMounted(() => {
 }
 
 .email-card {
-  background: rgba(15, 23, 42, 0.7);
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: rgba(15, 23, 42, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.14);
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 0.75rem;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -949,12 +946,10 @@ onMounted(() => {
    EMAIL DETAIL VIEW
    ============================================================ */
 .email-detail {
-  background: rgba(15, 23, 42, 0.75);
+  background: rgba(15, 23, 42, 0.9);
   border: 1px solid rgba(148, 163, 184, 0.14);
   border-radius: 0.85rem;
   padding: 1.25rem;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   display: flex;
   flex-direction: column;
   gap: 1rem;

@@ -1,8 +1,11 @@
+using System.Linq.Expressions;
 using FluentAssertions;
+using GOpsHub.Application.Common.Interfaces;
 using GOpsHub.Application.Features.Scheduling;
 using GOpsHub.Domain.Entities;
 using GOpsHub.Domain.Enums;
 using GOpsHub.Domain.Interfaces;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Xunit;
 
@@ -54,5 +57,47 @@ public class ScheduleCommandHandlerTests
         await act.Should().ThrowAsync<KeyNotFoundException>()
             .WithMessage($"*{scheduleId}*");
         await _scheduleRepo.DidNotReceive().DeleteAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RejectAllPendingSchedulesCommandHandler_DeletesOnlyPending_AndReturnsCount()
+    {
+        var items = new List<ExtractedSchedule>
+        {
+            new() { Id = "1", Status = ScheduleStatus.PendingConfirm },
+            new() { Id = "2", Status = ScheduleStatus.PendingConfirm },
+            new() { Id = "3", Status = ScheduleStatus.Confirmed }
+        };
+
+        _scheduleRepo.FindAsync(Arg.Any<Expression<Func<ExtractedSchedule, bool>>>(), Arg.Any<CancellationToken>())
+            .Returns(ci => items.Where(ci.ArgAt<Expression<Func<ExtractedSchedule, bool>>>(0).Compile()).ToList());
+
+        var handler = new RejectAllPendingSchedulesCommandHandler(_scheduleRepo);
+        var deleted = await handler.HandleAsync(new RejectAllPendingSchedulesCommand());
+
+        deleted.Should().Be(2);
+        await _scheduleRepo.Received(1).DeleteManyAsync(Arg.Any<Expression<Func<ExtractedSchedule, bool>>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CalendarScheduleBackgroundJob_GmailQueryExcludesPromotionsSocialUpdates()
+    {
+        var gmail = Substitute.For<IGmailService>();
+        gmail.GetEmailsAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Array.Empty<EmailMessage>());
+
+        var job = new CalendarScheduleBackgroundJob(
+            _scheduleRepo,
+            gmail,
+            Substitute.For<IAIService>(),
+            Substitute.For<INotificationService>(),
+            Substitute.For<ILogger<CalendarScheduleBackgroundJob>>());
+
+        await job.RunScheduleExtractionAsync();
+
+        await gmail.Received(1).GetEmailsAsync(
+            Arg.Is<string>(q => q.Contains("-category:promotions") && q.Contains("-category:social") && q.Contains("-category:updates")),
+            15,
+            Arg.Any<CancellationToken>());
     }
 }

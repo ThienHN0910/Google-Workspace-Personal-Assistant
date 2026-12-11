@@ -25,7 +25,7 @@
             <i class="pi pi-map-marker"></i> {{ event.location }}
           </div>
           <div v-if="event.description" class="agenda-desc">
-            {{ event.description }}
+            {{ stripHtml(event.description) }}
           </div>
         </div>
         <div class="agenda-actions">
@@ -63,6 +63,15 @@ const formatDateShort = (dateStr: string) => {
   if (!dateStr) return '';
   return new Date(dateStr).toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit' });
 };
+
+const stripHtml = (raw: string) => {
+  if (!raw) return '';
+  if (typeof DOMParser !== 'undefined') {
+    const doc = new DOMParser().parseFromString(raw, 'text/html');
+    return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+  return raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+};
 </script>
 
 <style scoped lang="scss">
@@ -85,8 +94,7 @@ const formatDateShort = (dateStr: string) => {
   }
 
   .agenda-card {
-    background: rgba(11, 17, 32, 0.75);
-    backdrop-filter: blur(12px);
+    background: rgba(11, 17, 32, 0.88);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 0.75rem;
     padding: 1rem 1.25rem;
