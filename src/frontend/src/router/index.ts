@@ -194,24 +194,37 @@ router.afterEach((to) => {
     robotsMeta.content = 'noindex, nofollow, noarchive';
   }
 
-  // 3. Dynamic Meta Description & OG Description for guest pages
+  // 3. Dynamic Canonical, Open Graph & Meta Description for public SEO/GEO surfaces
+  const canonicalUrl = `https://gwpa.thienhn.io.vn${to.path}`;
+  let canonicalLink = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+  if (isGuestRoute) {
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.rel = 'canonical';
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.href = canonicalUrl;
+  } else if (canonicalLink) {
+    canonicalLink.remove();
+  }
+
+  const pageTitle = document.title;
+  const setMeta = (selector: string, content: string) => {
+    const el = document.querySelector(selector) as HTMLMetaElement | null;
+    if (el) el.content = content;
+  };
+  if (isGuestRoute) {
+    setMeta('meta[property="og:url"]', canonicalUrl);
+    setMeta('meta[property="twitter:url"]', canonicalUrl);
+    setMeta('meta[property="og:title"]', pageTitle);
+    setMeta('meta[property="twitter:title"]', pageTitle);
+  }
+
   if (to.meta.description) {
     const descContent = to.meta.description as string;
-    
-    let descMeta = document.querySelector('meta[name="description"]') as HTMLMetaElement | null;
-    if (descMeta) {
-      descMeta.content = descContent;
-    }
-
-    let ogDescMeta = document.querySelector('meta[property="og:description"]') as HTMLMetaElement | null;
-    if (ogDescMeta) {
-      ogDescMeta.content = descContent;
-    }
-
-    let twDescMeta = document.querySelector('meta[property="twitter:description"]') as HTMLMetaElement | null;
-    if (twDescMeta) {
-      twDescMeta.content = descContent;
-    }
+    setMeta('meta[name="description"]', descContent);
+    setMeta('meta[property="og:description"]', descContent);
+    setMeta('meta[property="twitter:description"]', descContent);
   }
 });
 

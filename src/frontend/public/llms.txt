@@ -1,0 +1,21 @@
+# G-Ops Hub (Google Workspace Personal Assistant)
+
+> Personal Google Workspace automation hub built with .NET 8 (CQRS + Hangfire), Vue 3, MongoDB, and Google Gemini AI.
+
+## Public Surfaces
+- Landing & Admin Portal: https://gwpa.thienhn.io.vn/login
+- Public Busy/Free Calendar (Guest Portal): https://gwpa.thienhn.io.vn/public/calendar
+- Privacy Policy: https://gwpa.thienhn.io.vn/privacy
+- Terms of Service: https://gwpa.thienhn.io.vn/terms
+
+## Core Capabilities
+- **Regex-First EmailOps (UC01 & UC02)**: Protects unread/starred/bank emails, applies user preferences and approved regex patterns first (0 AI tokens), and routes uncertain emails through human-in-the-loop review before deletion or AI drafting.
+- **Calendar & Tasks Sync (UC03)**: Extracts appointments from emails into a pending review queue, syncs two-way with Google Calendar, and exposes privacy-preserving Busy/Free availability on `/public/calendar`.
+- **Bank Telemetry to Google Sheets (UC04)**: Read-only parsing of bank transaction emails into structured monthly Google Sheets reports.
+- **DriveGuard Security Audit (UC05 & UC06)**: Monitors selected Google Drive folders for dangerous extensions and bulk deletions, with quarantine and restore actions.
+- **Notifications & Reliability**: Configurable daily evening digest (Telegram & Discord), real-time emergency alerts, and daily Google OAuth refresh-token health checks.
+
+## Data & Security
+- Single-admin access control (`ADMIN_EMAIL`) with AES-encrypted Google OAuth tokens.
+- Automated 90-day TTL retention on operational logs (`cleanup_logs`, `email_action_logs`, `drive_audit_logs`).
+- Contact: hnt.vn.vn@gmail.com | Source: https://github.com/ThienHN0910/Google-Workspace-Personal-Assistant

@@ -53,7 +53,7 @@
         </div>
         <div class="card-title">Bản nháp AI chờ duyệt</div>
         <div class="stat-val" :class="{ warning: (summary.pendingDraftsCount || 0) > 0 }">{{ summary.pendingDraftsCount || 0 }}</div>
-        <router-link v-if="(summary.pendingDraftsCount || 0) > 0" to="/email" class="card-footer link">Duyệt ngay ➔</router-link>
+        <router-link v-if="(summary.pendingDraftsCount || 0) > 0" to="/email?tab=drafts" class="card-footer link">Duyệt ngay ➔</router-link>
         <div v-else class="card-footer">UC02 AI Drafts</div>
       </div>
 
@@ -89,7 +89,7 @@
         <div class="stat-val">
           {{ formatTokens(aiUsage.totalTokens) }}
         </div>
-        <router-link to="/settings" class="card-footer link">
+        <router-link to="/settings?tab=ai" class="card-footer link">
           Giám sát: 14 RPM / 498 RPD ➔
         </router-link>
       </div>
@@ -127,7 +127,7 @@
       <div class="feed-section">
         <div class="feed-header-row">
           <h2>✨ Bản nháp AI chờ duyệt</h2>
-          <router-link to="/email" class="sub-link">Tất cả</router-link>
+          <router-link to="/email?tab=drafts" class="sub-link">Tất cả</router-link>
         </div>
         <div v-if="loadingQuickDrafts" class="empty-feed">
           <LoadingSpinner text="Đang tải bản nháp..." />

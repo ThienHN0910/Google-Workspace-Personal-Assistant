@@ -32,17 +32,24 @@
     <meta property="twitter:image" content="https://gwpa.thienhn.io.vn/og-cover.png" />
     <meta property="twitter:creator" content="@ThienHN" />
 
-    <!-- Schema.org JSON-LD Structured Data for Guest SEO -->
+    <!-- Schema.org JSON-LD Structured Data for Guest SEO & GEO -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
       "name": "G-Ops Hub",
       "url": "https://gwpa.thienhn.io.vn",
-      "description": "Trung tâm điều hành và trợ lý AI thông minh cho hệ sinh thái Google Workspace (Gmail, Calendar, Drive, Sheets, Tasks) với kiến trúc .NET 8 CQRS và Vue 3.",
+      "description": "Trung tâm điều hành và trợ lý AI cá nhân cho hệ sinh thái Google Workspace (Gmail, Calendar, Drive, Sheets, Tasks) với kiến trúc .NET 8 CQRS, Hangfire và Vue 3.",
       "applicationCategory": "ProductivityApplication",
+      "applicationSubCategory": "WorkspaceAutomation",
+      "softwareVersion": "2.5",
+      "inLanguage": "vi",
+      "isAccessibleForFree": true,
       "operatingSystem": "All",
       "browserRequirements": "Requires JavaScript. Requires HTML5.",
+      "sameAs": [
+        "https://github.com/ThienHN0910/Google-Workspace-Personal-Assistant"
+      ],
       "author": {
         "@type": "Person",
         "name": "ThienHN",
@@ -54,11 +61,11 @@
         "priceCurrency": "USD"
       },
       "featureList": [
-        "Dọn dẹp hòm thư Gmail thông minh hai giai đoạn kết hợp Regex và Gemini AI Few-shot Learning",
-        "Trích xuất biến động số dư ngân hàng qua email vào Google Sheets tự động",
-        "Giám sát an ninh và cách ly file độc hại Google Drive (DriveGuard)",
-        "Đặt lịch hẹn và hiển thị khung giờ bận/rảnh công khai (Public Calendar Guest Portal)",
-        "Điều khiển vận hành qua Telegram ChatOps tương tác với Inline Buttons"
+        "Dọn dẹp hòm thư Gmail hai pha: ưu tiên quy tắc Regex 0-token và phân loại Gemini AI kèm hàng đợi chờ duyệt",
+        "Trích xuất biến động số dư ngân hàng qua email và đồng bộ tự động vào Google Sheets",
+        "Giám sát an ninh Google Drive (DriveGuard), phát hiện xóa hàng loạt và cách ly tệp nguy hiểm",
+        "Đặt lịch hẹn và hiển thị khung giờ bận/rảnh công khai bảo vệ quyền riêng tư (/public/calendar)",
+        "Báo cáo tổng kết cuối ngày qua Telegram & Discord và kiểm tra sức khỏe Google OAuth hằng ngày"
       ]
     }
     </script>

@@ -15,7 +15,8 @@ public class MongoCleanupReviewStore : ICleanupReviewStore
 
     public async Task<bool> TryClaimTrashAsync(string reviewId, CancellationToken ct = default)
     {
-        var filter = Builders<CleanupReview>.Filter.Where(x => x.Id == reviewId && x.Status == CleanupReviewStatus.Pending);
+        var filter = Builders<CleanupReview>.Filter.Where(x => x.Id == reviewId &&
+            (x.Status == CleanupReviewStatus.Pending || x.Status == CleanupReviewStatus.Kept));
         var update = Builders<CleanupReview>.Update.Set(x => x.Status, CleanupReviewStatus.ProcessingTrash)
             .Set(x => x.UpdatedAt, DateTime.UtcNow);
         return await _collection.FindOneAndUpdateAsync(filter, update, cancellationToken: ct) != null;
@@ -31,7 +32,8 @@ public class MongoCleanupReviewStore : ICleanupReviewStore
 
     public async Task<bool> TryKeepAsync(string reviewId, string reason, CancellationToken ct = default)
     {
-        var filter = Builders<CleanupReview>.Filter.Where(x => x.Id == reviewId && x.Status == CleanupReviewStatus.Pending);
+        var filter = Builders<CleanupReview>.Filter.Where(x => x.Id == reviewId &&
+            (x.Status == CleanupReviewStatus.Pending || x.Status == CleanupReviewStatus.Kept));
         var update = Builders<CleanupReview>.Update.Set(x => x.Status, CleanupReviewStatus.Kept)
             .Set(x => x.ResolvedReason, reason).Set(x => x.UpdatedAt, DateTime.UtcNow);
         return await _collection.FindOneAndUpdateAsync(filter, update, cancellationToken: ct) != null;
