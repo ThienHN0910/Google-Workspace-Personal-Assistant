@@ -27,3 +27,16 @@ _Avoid_: RunSummary, JobRecord
 **UrgentActionEmail**:
 A high-priority email requiring explicit user intervention, protected from automatic cleanup unless the user has approved a specific exception.
 _Avoid_: CriticalMail, AlertEmail
+
+
+**GoogleReauth**:
+The state where Google rejected the admin's refresh token (`invalid_grant`: revoked, or expired after 7 days while the OAuth app is in Testing). Stored as `AdminUser.GoogleReauthRequired`; Google-dependent jobs pause until the admin signs in again.
+_Avoid_: TokenExpired, LoginBroken
+
+**DailyDigest**:
+The single evening Telegram/Discord summary (cleaned mail, day's income/expense, pending approvals, Drive alerts, AI usage, Google health) that replaces per-event pings for routine events.
+_Avoid_: DailyReport, SummaryPing
+
+**SilentNotification**:
+A notification of type `silent`: shown on the dashboard via SignalR only, never pushed to Telegram or Discord.
+_Avoid_: LowPriorityAlert

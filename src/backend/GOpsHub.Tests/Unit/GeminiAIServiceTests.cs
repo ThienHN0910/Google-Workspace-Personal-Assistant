@@ -144,7 +144,7 @@ public class GeminiAIServiceTests
         await notificationService.Received(1).SendNotificationAsync(
             Arg.Is<string>(t => t.Contains("Input Token")),
             Arg.Is<string>(m => m.Contains("200k")),
-            "warning",
+            "silent",
             Arg.Any<CancellationToken>());
     }
 

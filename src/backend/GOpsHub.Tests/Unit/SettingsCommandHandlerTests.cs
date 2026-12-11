@@ -132,7 +132,7 @@ public class SettingsCommandHandlerTests
     }
 
     [Fact]
-    public async Task UpdateSettingsSectionCommand_WhenSectionIsAlerts_ShouldNotRescheduleHangfireJobs()
+    public async Task UpdateSettingsSectionCommand_WhenSectionIsAlerts_ShouldOnlyRescheduleDailyDigest()
     {
         // Arrange
         var logger = Substitute.For<ILogger<UpdateSettingsSectionCommandHandler>>();
@@ -150,11 +150,8 @@ public class SettingsCommandHandlerTests
 
         // Assert
         result.Should().BeTrue();
-        recurringJobManager.DidNotReceiveWithAnyArgs().AddOrUpdate(
-            Arg.Any<string>(),
-            Arg.Any<Hangfire.Common.Job>(),
-            Arg.Any<string>(),
-            Arg.Any<RecurringJobOptions>());
+        recurringJobManager.Received(1).AddOrUpdate("daily-digest", Arg.Any<Hangfire.Common.Job>(), Arg.Any<string>(), Arg.Any<RecurringJobOptions>());
+        recurringJobManager.DidNotReceive().AddOrUpdate("email-cleanup", Arg.Any<Hangfire.Common.Job>(), Arg.Any<string>(), Arg.Any<RecurringJobOptions>());
     }
 
     [Fact]

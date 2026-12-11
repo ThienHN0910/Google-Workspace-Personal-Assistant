@@ -23,6 +23,7 @@ public class AuthController : ControllerBase
     private readonly IJwtService _jwtService;
     private readonly ITokenEncryptionService _encryptionService;
     private readonly IConfiguration _configuration;
+    private readonly IGoogleConnectionMonitor? _googleMonitor;
 
     public AuthController(
         IDispatcher dispatcher,
@@ -30,8 +31,10 @@ public class AuthController : ControllerBase
         IRepository<AdminUser> userRepository,
         IJwtService jwtService,
         ITokenEncryptionService encryptionService,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IGoogleConnectionMonitor? googleMonitor = null)
     {
+        _googleMonitor = googleMonitor;
         _dispatcher = dispatcher;
         _tokenService = tokenService;
         _userRepository = userRepository;
@@ -134,6 +137,12 @@ public class AuthController : ControllerBase
                 user.GoogleRefreshToken = _encryptionService.Encrypt(tokenResult.RefreshToken);
             }
             user.GoogleTokenExpiresAt = DateTime.UtcNow.AddSeconds(tokenResult.ExpiresInSeconds);
+            // Fresh interactive sign-in: whatever was wrong with the old refresh token is now resolved.
+            user.GoogleReauthRequired = false;
+            user.GoogleAuthError = null;
+            user.GoogleAuthErrorAt = null;
+            user.GoogleAuthAlertedAt = null;
+            user.GoogleLastRefreshOkAt = DateTime.UtcNow;
             user.DisplayName = userInfo.Name;
             user.AvatarUrl = userInfo.Picture;
             user.LastLoginAt = DateTime.UtcNow;
@@ -223,11 +232,19 @@ public class AuthController : ControllerBase
         var user = await _userRepository.FindOneAsync(u => u.Email == email, ct);
         var isConnected = user != null
             && !string.IsNullOrEmpty(user.GoogleAccessToken)
-            && !string.IsNullOrEmpty(user.GoogleRefreshToken);
+            && !string.IsNullOrEmpty(user.GoogleRefreshToken)
+            && !user.GoogleReauthRequired;
+
+        var health = _googleMonitor != null ? await _googleMonitor.GetStatusAsync(ct) : null;
 
         return Ok(ApiResponse<object>.Ok(new
         {
             IsConnected = isConnected,
+            ReauthRequired = user?.GoogleReauthRequired ?? false,
+            Error = user?.GoogleAuthError,
+            ErrorAt = user?.GoogleAuthErrorAt,
+            LastRefreshOkAt = user?.GoogleLastRefreshOkAt,
+            ReconnectUrl = health?.ReconnectUrl,
             TokenExpiresAt = user?.GoogleTokenExpiresAt
         }));
     }

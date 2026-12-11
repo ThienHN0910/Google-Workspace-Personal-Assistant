@@ -141,34 +141,27 @@ Google-Workspace-Personal-Assistant/
 │   │   │   │   ├── CalendarApiService.cs
 │   │   │   │   ├── DriveApiService.cs
 │   │   │   │   ├── SheetsApiService.cs
-│   │   │   │   └── GoogleTokenManager.cs
+│   │   │   │   ├── TasksApiService.cs
+│   │   │   │   └── AdminGoogleCredentialProvider.cs   # token refresh + invalid_grant -> re-auth flag
 │   │   │   │
 │   │   │   ├── AI/
 │   │   │   │   ├── GeminiAIService.cs
-│   │   │   │   └── Prompts/
-│   │   │   │       ├── EmailReplyPrompt.cs
-│   │   │   │       ├── ScheduleExtractionPrompt.cs
-│   │   │   │       └── TransactionParsingPrompt.cs
+│   │   │   │   ├── GeminiRateLimiter.cs     # RPM/RPD/TPM sliding windows (free tier)
+│   │   │   │   └── AiUsageTracker.cs        # monthly token quota
 │   │   │   │
-│   │   │   ├── BackgroundJobs/
-│   │   │   │   ├── EmailCleanupJob.cs
-│   │   │   │   ├── AIDraftScanJob.cs
-│   │   │   │   ├── ScheduleExtractionJob.cs
-│   │   │   │   ├── TransactionScanJob.cs
-│   │   │   │   ├── DriveWatchRenewalJob.cs
-│   │   │   │   ├── PermissionScanJob.cs
-│   │   │   │   ├── BackupJob.cs
-│   │   │   │   └── DataRetentionJob.cs
-│   │   │   │
-│   │   │   ├── Notifications/
-│   │   │   │   ├── SignalRNotificationService.cs
-│   │   │   │   └── DiscordWebhookService.cs
+│   │   │   ├── Alerting/
+│   │   │   │   ├── NotificationService.cs   # SignalR + Telegram + Discord ("silent" = dashboard only, 6h dedupe)
+│   │   │   │   ├── NotificationHub.cs
+│   │   │   │   └── TelegramBotPollingService.cs   # ChatOps long-polling hosted service
 │   │   │   │
 │   │   │   ├── Security/
 │   │   │   │   ├── JwtService.cs
+│   │   │   │   ├── GoogleAuthService.cs / GoogleTokenService.cs
+│   │   │   │   ├── GoogleConnectionMonitor.cs     # Google health: EnsureHealthy / Verify
 │   │   │   │   └── TokenEncryptionService.cs
 │   │   │   │
-│   │   │   └── DependencyInjection.cs
+│   │   │   ├── Persistence/                 # MongoDbContext + MongoRepository<T>
+│   │   │   ││   │   │   └── DependencyInjection.cs
 │   │   │
 │   │   ├── GOpsHub.API/                     # 🌐 Presentation Layer
 │   │   │   ├── Controllers/

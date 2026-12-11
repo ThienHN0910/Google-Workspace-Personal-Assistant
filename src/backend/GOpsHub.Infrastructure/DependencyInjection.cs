@@ -46,6 +46,7 @@ public static class DependencyInjection
 
         // Google, AI & Alerting Services
         services.AddScoped<IAdminGoogleCredentialProvider, AdminGoogleCredentialProvider>();
+        services.AddScoped<IGoogleConnectionMonitor, GoogleConnectionMonitor>();
         services.AddScoped<IGmailService, GmailApiService>();
         services.AddScoped<ICalendarService, CalendarApiService>();
         services.AddScoped<ISheetsService, SheetsApiService>();
@@ -60,6 +61,8 @@ public static class DependencyInjection
         services.AddScoped<GOpsHub.Application.Features.EmailOps.EmailCleanupBackgroundJob>();
         services.AddScoped<GOpsHub.Application.Features.Finance.BankTelemetryBackgroundJob>();
         services.AddScoped<GOpsHub.Application.Features.Scheduling.CalendarScheduleBackgroundJob>();
+        services.AddScoped<GOpsHub.Application.Features.Notifications.DailyDigestJob>();
+        services.AddScoped<GOpsHub.Application.Features.Notifications.GoogleTokenHealthJob>();
 
         // Hangfire Setup
         var mongoConnString = configuration["MONGODB_CONNECTION_STRING"]

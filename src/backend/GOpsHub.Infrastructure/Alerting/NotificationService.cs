@@ -36,6 +36,40 @@ public class NotificationService : INotificationService
         _configRepo = configRepo;
     }
 
+    // Same title+message pushed to Telegram/Discord at most once per window (stops 429/quota alert storms).
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> RecentExternalPushes = new();
+    private static readonly TimeSpan DedupeWindow = TimeSpan.FromHours(6);
+
+    /// <summary>
+    /// Type "silent" = dashboard (SignalR) only. Used for routine events that are summarised in the daily digest
+    /// instead of pinging Telegram/Discord one by one.
+    /// </summary>
+    public const string SilentType = "silent";
+
+    private static bool ShouldPushExternally(string type, string title, string message)
+    {
+        if (string.Equals(type, SilentType, StringComparison.OrdinalIgnoreCase)) return false;
+
+        var now = DateTime.UtcNow;
+        foreach (var kv in RecentExternalPushes)
+        {
+            if (now - kv.Value > DedupeWindow) RecentExternalPushes.TryRemove(kv.Key, out _);
+        }
+
+        var key = $"{type}|{title}|{message}";
+        if (RecentExternalPushes.TryGetValue(key, out var last) && now - last < DedupeWindow) return false;
+        RecentExternalPushes[key] = now;
+        return true;
+    }
+
+    /// <summary>Telegram-style HTML to Discord markdown.</summary>
+    internal static string ToDiscordMarkdown(string text)
+    {
+        var s = System.Text.RegularExpressions.Regex.Replace(text, @"<a\s+href=""([^""]+)"">(.*?)</a>", "[$2]($1)", System.Text.RegularExpressions.RegexOptions.Singleline);
+        s = s.Replace("<b>", "**").Replace("</b>", "**").Replace("<i>", "*").Replace("</i>", "*").Replace("<code>", "`").Replace("</code>", "`");
+        return System.Net.WebUtility.HtmlDecode(s);
+    }
+
     public Task SendNotificationAsync(string title, string message, string type = "info", CancellationToken ct = default)
     {
         return SendNotificationAsync(title, message, type, null, ct);
@@ -60,6 +94,9 @@ public class NotificationService : INotificationService
         {
             _logger.LogError(ex, "Failed to broadcast SignalR notification.");
         }
+
+        // Routine events stay on the dashboard; the daily digest summarises them for Telegram/Discord.
+        if (!ShouldPushExternally(type, title, message)) return;
 
         // 2. Resolve Dynamic Settings from Database (if available) with fallback to env
         string? discordWebhook = _discordWebhookUrl;
@@ -118,7 +155,7 @@ public class NotificationService : INotificationService
                         new
                         {
                             title = title,
-                            description = message,
+                            description = ToDiscordMarkdown(message),
                             color = color,
                             timestamp = DateTime.UtcNow.ToString("o")
                         }

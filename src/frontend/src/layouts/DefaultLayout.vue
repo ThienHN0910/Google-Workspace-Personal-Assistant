@@ -98,15 +98,52 @@
 
     <!-- Main Content Area -->
     <main class="main-content">
+      <div v-if="googleReauth" class="google-reauth-banner" role="alert">
+        <i class="pi pi-exclamation-triangle"></i>
+        <div class="banner-text">
+          <strong>Google cần đăng nhập lại.</strong>
+          Các tác vụ tự động (dọn mail, đồng bộ ngân hàng, lịch, Drive) đang tạm dừng cho đến khi bạn kết nối lại.
+        </div>
+        <button type="button" class="banner-btn" @click="reconnectGoogle">Kết nối lại Google</button>
+      </div>
       <router-view />
     </main>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useAuthStore } from '@/stores/auth.store';
 import { useRouter } from 'vue-router';
+import api from '@/services/api.service';
+
+// Google refresh token dead (revoked / 7-day Testing expiry): jobs are paused until the admin signs in again.
+const googleReauth = ref(false);
+let googleStatusTimer: ReturnType<typeof setInterval> | undefined;
+
+const checkGoogleStatus = async () => {
+  try {
+    const res: any = await api.get('/auth/google-status');
+    const data = res?.data;
+    googleReauth.value = !!data && (data.reauthRequired === true || data.isConnected === false);
+  } catch {
+    // Network/401 problems are handled elsewhere; never block the layout on this check.
+  }
+};
+
+const reconnectGoogle = () => {
+  const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+  window.location.href = `${baseUrl}/auth/google-redirect`;
+};
+
+onMounted(() => {
+  checkGoogleStatus();
+  googleStatusTimer = setInterval(checkGoogleStatus, 15 * 60 * 1000);
+});
+
+onBeforeUnmount(() => {
+  if (googleStatusTimer) clearInterval(googleStatusTimer);
+});
 
 const authStore = useAuthStore();
 const router = useRouter();
@@ -128,6 +165,39 @@ const handleLogout = () => {
 </script>
 
 <style scoped lang="scss">
+.google-reauth-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 0.75rem;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fecaca;
+  font-size: 0.85rem;
+
+  > i { font-size: 1.2rem; color: #f87171; }
+  .banner-text { flex: 1; line-height: 1.4; strong { color: #fff; } }
+  .banner-btn {
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid rgba(248, 113, 113, 0.6);
+    background: #ef4444;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    &:hover { filter: brightness(1.1); }
+  }
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+}
+
 .app-layout {
   display: flex;
   min-height: 100vh;

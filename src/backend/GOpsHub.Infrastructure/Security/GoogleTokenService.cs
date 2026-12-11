@@ -101,6 +101,11 @@ public class GoogleTokenService : IGoogleTokenService
         if (!response.IsSuccessStatusCode)
         {
             _logger.LogError("Google token refresh failed: {StatusCode} {Body}", response.StatusCode, body);
+            if (body.Contains("invalid_grant", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new GOpsHub.Application.Common.GoogleTokenInvalidException(
+                    "Google từ chối refresh token (invalid_grant): token đã bị thu hồi hoặc hết hạn. Cần đăng nhập Google lại.");
+            }
             throw new InvalidOperationException($"Failed to refresh access token: {body}");
         }
 

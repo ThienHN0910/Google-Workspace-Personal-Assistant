@@ -13,14 +13,17 @@ public class CalendarScheduleBackgroundJob
     private readonly IAIService _aiService;
     private readonly INotificationService _notificationService;
     private readonly ILogger<CalendarScheduleBackgroundJob> _logger;
+    private readonly IGoogleConnectionMonitor? _googleMonitor;
 
     public CalendarScheduleBackgroundJob(
         IRepository<ExtractedSchedule> scheduleRepo,
         IGmailService gmailService,
         IAIService aiService,
         INotificationService notificationService,
-        ILogger<CalendarScheduleBackgroundJob> logger)
+        ILogger<CalendarScheduleBackgroundJob> logger,
+        IGoogleConnectionMonitor? googleMonitor = null)
     {
+        _googleMonitor = googleMonitor;
         _scheduleRepo = scheduleRepo;
         _gmailService = gmailService;
         _aiService = aiService;
@@ -31,6 +34,12 @@ public class CalendarScheduleBackgroundJob
     public async Task RunScheduleExtractionAsync(CancellationToken ct = default)
     {
         _logger.LogInformation("Starting Calendar Schedule background extractor (UC03)...");
+
+        if (_googleMonitor != null && !await _googleMonitor.EnsureHealthyAsync(ct))
+        {
+            _logger.LogWarning("Calendar extraction skipped: Google connection needs re-authentication.");
+            return;
+        }
 
         try
         {
@@ -73,7 +82,7 @@ public class CalendarScheduleBackgroundJob
                 await _notificationService.SendNotificationAsync(
                     "📅 Phát hiện lịch hẹn mới chờ duyệt (UC03)",
                     $"AI đã trích xuất: \"{schedule.Title}\" ({schedule.StartTime:dd/MM/yyyy HH:mm}). Vui lòng vào mục Lịch để phê duyệt đẩy lên Google Calendar.",
-                    "info",
+                    "silent",
                     ct);
             }
 

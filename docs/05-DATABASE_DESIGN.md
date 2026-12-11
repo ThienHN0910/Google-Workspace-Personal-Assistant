@@ -50,6 +50,11 @@
   "googleAccessToken": "encrypted-string",
   "googleRefreshToken": "encrypted-string",
   "googleTokenExpiresAt": "ISODate",
+  "googleReauthRequired": "bool — true khi Google trả invalid_grant; job Google tạm dừng đến khi đăng nhập lại",
+  "googleAuthError": "string | null",
+  "googleAuthErrorAt": "ISODate | null",
+  "googleAuthAlertedAt": "ISODate | null — lần cuối gửi cảnh báo (giới hạn 1 lần/ngày)",
+  "googleLastRefreshOkAt": "ISODate | null",
   "settings": {
     "cleanupEnabled": true,
     "cleanupSchedule": "0 0 * * *",
@@ -204,7 +209,7 @@
 ```json
 {
   "_id": "ObjectId",
-  "key": "Finance_FolderId | Finance_FileNamePattern | Finance_SpreadsheetId | DriveGuardInterval",
+  "key": "Finance_FolderId | Finance_FileNamePattern | Finance_SpreadsheetId | DriveGuardIntervalMinutes | BankTelemetryIntervalMinutes | EmailCleanupIntervalHours | CalendarExtractorIntervalHours | EnableTelegram | TelegramBotToken | TelegramChatId | EnableDiscord | DiscordWebhookUrl | DailyDigestEnabled | DailyDigestTime (HH:mm, giờ VN) | GeminiModel | KeepAliveKey | ...",
   "value": "string",
   "createdAt": "ISODate",
   "updatedAt": "ISODate"

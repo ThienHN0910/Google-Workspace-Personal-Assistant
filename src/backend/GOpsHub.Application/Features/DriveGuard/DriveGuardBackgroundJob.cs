@@ -14,6 +14,7 @@ public class DriveGuardBackgroundJob
     private readonly IDriveService _driveService;
     private readonly ILogger<DriveGuardBackgroundJob> _logger;
     private readonly INotificationService _notificationService;
+    private readonly IGoogleConnectionMonitor? _googleMonitor;
 
     private static readonly HashSet<string> DangerousExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -26,8 +27,10 @@ public class DriveGuardBackgroundJob
         IRepository<SecurityAlert> alertRepo,
         IDriveService driveService,
         ILogger<DriveGuardBackgroundJob> logger,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        IGoogleConnectionMonitor? googleMonitor = null)
     {
+        _googleMonitor = googleMonitor;
         _folderRepo = folderRepo;
         _logRepo = logRepo;
         _alertRepo = alertRepo;
@@ -39,6 +42,11 @@ public class DriveGuardBackgroundJob
     public async Task RunAuditAsync(CancellationToken ct)
     {
         _logger.LogInformation("Starting Drive Guard background audit...");
+        if (_googleMonitor != null && !await _googleMonitor.EnsureHealthyAsync(ct))
+        {
+            _logger.LogWarning("Drive Guard audit skipped: Google connection needs re-authentication.");
+            return;
+        }
         var folders = await _folderRepo.FindAsync(f => f.IsActive, ct);
 
         foreach (var folder in folders)

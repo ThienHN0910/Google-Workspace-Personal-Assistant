@@ -12,13 +12,16 @@ public class BankTelemetryBackgroundJob
     private readonly INotificationService _notificationService;
     private readonly IRepository<AppConfiguration> _configRepo;
     private readonly ILogger<BankTelemetryBackgroundJob> _logger;
+    private readonly IGoogleConnectionMonitor? _googleMonitor;
 
     public BankTelemetryBackgroundJob(
         IDispatcher dispatcher,
         INotificationService notificationService,
         IRepository<AppConfiguration> configRepo,
-        ILogger<BankTelemetryBackgroundJob> logger)
+        ILogger<BankTelemetryBackgroundJob> logger,
+        IGoogleConnectionMonitor? googleMonitor = null)
     {
+        _googleMonitor = googleMonitor;
         _dispatcher = dispatcher;
         _notificationService = notificationService;
         _configRepo = configRepo;
@@ -28,6 +31,12 @@ public class BankTelemetryBackgroundJob
     public async Task RunTelemetryAsync(CancellationToken ct = default)
     {
         _logger.LogInformation("Starting Bank Telemetry background scan (UC04)...");
+
+        if (_googleMonitor != null && !await _googleMonitor.EnsureHealthyAsync(ct))
+        {
+            _logger.LogWarning("Bank telemetry skipped: Google connection needs re-authentication.");
+            return;
+        }
 
         try
         {
@@ -58,7 +67,7 @@ public class BankTelemetryBackgroundJob
                 await _notificationService.SendNotificationAsync(
                     "💳 Tự động ghi nhận giao dịch tài chính (UC04)",
                     $"Đã phát hiện và đồng bộ tự động {processedCount} biến động số dư ngân hàng vào Google Sheets.",
-                    "info",
+                    "silent",
                     ct);
             }
             else

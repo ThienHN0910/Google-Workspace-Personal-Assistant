@@ -175,6 +175,8 @@ export interface SettingsFormData {
   telegramChatId: string;
   enableDiscord: boolean;
   discordWebhookUrl: string;
+  dailyDigestEnabled: boolean;
+  dailyDigestTime: string;
 
   // AI
   geminiModel: string;
@@ -209,6 +211,8 @@ const form = ref<SettingsFormData>({
   telegramChatId: '',
   enableDiscord: true,
   discordWebhookUrl: '',
+  dailyDigestEnabled: true,
+  dailyDigestTime: '19:00',
 
   // AI
   geminiModel: 'gemini-3.5-flash-lite',
@@ -231,7 +235,7 @@ const form = ref<SettingsFormData>({
 
 const sectionFields: Record<string, string[]> = {
   jobs: ['driveGuardIntervalMinutes', 'bankTelemetryIntervalMinutes', 'emailCleanupIntervalHours', 'calendarExtractorIntervalHours', 'bulkDeleteThreshold', 'keepAliveKey'],
-  alerts: ['enableTelegram', 'telegramBotToken', 'telegramChatId', 'enableDiscord', 'discordWebhookUrl'],
+  alerts: ['enableTelegram', 'telegramBotToken', 'telegramChatId', 'enableDiscord', 'discordWebhookUrl', 'dailyDigestEnabled', 'dailyDigestTime'],
   ai: ['geminiModel', 'defaultLanguage', 'defaultTone', 'maxRequestsPerMinute', 'maxRequestsPerDay', 'aiMonthlyTokenQuota', 'aiWarningTokenThreshold'],
   storage: ['financeFolderId', 'financeSpreadsheetId', 'financeFileNamePattern', 'emailWhitelistDomains'],
 };

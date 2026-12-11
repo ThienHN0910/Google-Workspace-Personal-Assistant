@@ -368,7 +368,7 @@ Chỉ trả về JSON array hợp lệ.";
                         await _notificationService.SendNotificationAsync(
                             "⚠️ Cảnh báo Tải Input Token Gemini AI tăng cao",
                             $"Lượng input token trong 1 phút vừa qua đã đạt đỉnh <b>{currentTpm:N0} / 240,000 TPM</b> (vượt ngưỡng cảnh báo 200k TPM).\nHệ thống đang tự động điều tiết tốc độ để phòng ngừa lỗi 429.",
-                            "warning",
+                            "silent",
                             ct);
                     }
                     catch (Exception ex)
