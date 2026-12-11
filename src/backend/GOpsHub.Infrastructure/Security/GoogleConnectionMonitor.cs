@@ -99,10 +99,12 @@ public class GoogleConnectionMonitor : IGoogleConnectionMonitor
 
     private string BuildReconnectUrl()
     {
-        var backend = (_configuration["BACKEND_URL"] ?? string.Empty).TrimEnd('/');
-        var frontend = (_configuration["FRONTEND_URL"] ?? string.Empty).TrimEnd('/');
-        if (backend.Length == 0) return string.Empty;
-        var url = $"{backend}/api/v1/auth/google-redirect";
+        var frontend = (_configuration["FRONTEND_URL"] ?? string.Empty).Trim().TrimEnd('/');
+        var backend = (_configuration["BACKEND_URL"] ?? string.Empty).Trim().TrimEnd('/');
+        // Prefer HTTPS frontend proxy (/api/* -> MonsterASP) so Telegram/Discord links are HTTPS too.
+        var origin = frontend.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? frontend : backend;
+        if (origin.Length == 0) return string.Empty;
+        var url = $"{origin}/api/v1/auth/google-redirect";
         return frontend.Length == 0 ? url : $"{url}?returnUrl={Uri.EscapeDataString(frontend)}";
     }
 

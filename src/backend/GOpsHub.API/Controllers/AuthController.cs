@@ -249,13 +249,40 @@ public class AuthController : ControllerBase
         }));
     }
 
-    private string GetOAuthRedirectUri()
+    private string GetOAuthRedirectUri() => ResolveOAuthRedirectUri(_configuration);
+
+    /// <summary>
+    /// Resolves the OAuth callback URL. When the frontend runs behind an HTTPS reverse proxy (e.g. Vercel rewriting
+    /// /api/* to an HTTP-only MonsterASP origin), Google requires an HTTPS redirect_uri for "In production" OAuth apps,
+    /// so an https:// FRONTEND_URL takes precedence over a stale http:// non-localhost GOOGLE_REDIRECT_URI or BACKEND_URL.
+    /// </summary>
+    [NonAction]
+    public static string ResolveOAuthRedirectUri(IConfiguration configuration)
     {
-        var backendUrl = _configuration["BACKEND_URL"]
-            ?? _configuration["GOOGLE_REDIRECT_URI"]?.Replace("/api/v1/auth/google-callback", "")
-            ?? "http://localhost:55763";
-        return $"{backendUrl}/api/v1/auth/google-callback";
+        const string callbackPath = "/api/v1/auth/google-callback";
+        var explicitUri = configuration["GOOGLE_REDIRECT_URI"]?.Trim();
+        if (!string.IsNullOrEmpty(explicitUri) && (explicitUri.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || IsLoopbackUri(explicitUri)))
+        {
+            return explicitUri;
+        }
+
+        var frontendUrl = configuration["FRONTEND_URL"]?.Trim().TrimEnd('/');
+        if (!string.IsNullOrEmpty(frontendUrl) && frontendUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            return $"{frontendUrl}{callbackPath}";
+        }
+
+        if (!string.IsNullOrEmpty(explicitUri))
+        {
+            return explicitUri;
+        }
+
+        var backendUrl = configuration["BACKEND_URL"]?.Trim().TrimEnd('/') ?? "http://localhost:55763";
+        return $"{backendUrl}{callbackPath}";
     }
+
+    private static bool IsLoopbackUri(string value)
+        => Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.IsLoopback;
 
     private async Task<GoogleUserInfo?> GetGoogleUserInfoAsync(string accessToken, CancellationToken ct)
     {

@@ -36,18 +36,23 @@ public class MongoDbContext
                 PartialFilterExpression = new JsonFilterDefinition<CleanupFeedback>("{ reviewId: { $type: 'string' } }")
             }));
 
-        // Free-tier MongoDB M0 indexes for frequent date/status queries to avoid full collection scans.
+        // Free-tier MongoDB M0 indexes: 90-day TTL on operational logs (keeps 512MB quota healthy)
+        // plus query/sort indexes on transactions, alerts, schedules, and configuration.
+        var logRetention = TimeSpan.FromDays(90);
+
         GetCollection<AppConfiguration>().Indexes.CreateOne(new CreateIndexModel<AppConfiguration>(
             Builders<AppConfiguration>.IndexKeys.Ascending(x => x.Key),
             new CreateIndexOptions { Name = "ix_appconfig_key" }));
 
-        GetCollection<CleanupLog>().Indexes.CreateOne(new CreateIndexModel<CleanupLog>(
+        EnsureTtlIndex(GetCollection<CleanupLog>(),
             Builders<CleanupLog>.IndexKeys.Descending(x => x.ExecutedAt),
-            new CreateIndexOptions { Name = "ix_cleanuplog_executed_at" }));
+            "ix_cleanuplog_executed_at",
+            logRetention);
 
-        GetCollection<EmailActionLog>().Indexes.CreateOne(new CreateIndexModel<EmailActionLog>(
+        EnsureTtlIndex(GetCollection<EmailActionLog>(),
             Builders<EmailActionLog>.IndexKeys.Descending(x => x.ExecutedAt),
-            new CreateIndexOptions { Name = "ix_emailactionlog_executed_at" }));
+            "ix_emailactionlog_executed_at",
+            logRetention);
 
         GetCollection<Transaction>().Indexes.CreateMany(new[]
         {
@@ -59,9 +64,10 @@ public class MongoDbContext
                 new CreateIndexOptions { Name = "ix_transaction_source_email_id" })
         });
 
-        GetCollection<DriveAuditLog>().Indexes.CreateOne(new CreateIndexModel<DriveAuditLog>(
+        EnsureTtlIndex(GetCollection<DriveAuditLog>(),
             Builders<DriveAuditLog>.IndexKeys.Descending(x => x.ActionTimestamp),
-            new CreateIndexOptions { Name = "ix_driveauditlog_timestamp" }));
+            "ix_driveauditlog_timestamp",
+            logRetention);
 
         GetCollection<SecurityAlert>().Indexes.CreateOne(new CreateIndexModel<SecurityAlert>(
             Builders<SecurityAlert>.IndexKeys.Ascending(x => x.IsResolved).Descending(x => x.CreatedAt),
@@ -70,6 +76,30 @@ public class MongoDbContext
         GetCollection<ExtractedSchedule>().Indexes.CreateOne(new CreateIndexModel<ExtractedSchedule>(
             Builders<ExtractedSchedule>.IndexKeys.Ascending(x => x.SourceEmailId),
             new CreateIndexOptions { Name = "ix_extractedschedule_email_id" }));
+    }
+
+    private static void EnsureTtlIndex<T>(
+        IMongoCollection<T> collection,
+        IndexKeysDefinition<T> keys,
+        string indexName,
+        TimeSpan expireAfter)
+    {
+        var model = new CreateIndexModel<T>(keys, new CreateIndexOptions
+        {
+            Name = indexName,
+            ExpireAfter = expireAfter
+        });
+
+        try
+        {
+            collection.Indexes.CreateOne(model);
+        }
+        catch (MongoCommandException ex) when (ex.Code == 85 || ex.CodeName == "IndexOptionsConflict")
+        {
+            // An earlier non-TTL index with the same name exists; drop and recreate with TTL.
+            collection.Indexes.DropOne(indexName);
+            collection.Indexes.CreateOne(model);
+        }
     }
 
     public IMongoCollection<T> GetCollection<T>(string? name = null)

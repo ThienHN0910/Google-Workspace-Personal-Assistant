@@ -5,7 +5,7 @@ import DefaultLayout from '@/layouts/DefaultLayout.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 
 const routes = [
-  // Public routes for Anonymous viewers / Guests
+  // Public routes for Anonymous viewers / Guests & OAuth consent legal pages
   {
     path: '/public',
     component: PublicLayout,
@@ -21,6 +21,43 @@ const routes = [
         meta: {
           title: 'Lịch Làm Việc & Hẹn Lịch Công Khai',
           description: 'Khung giờ làm việc bận/rảnh công khai được đồng bộ tự động từ Google Calendar. Đăng ký và kết nối lịch hẹn nhanh chóng.',
+          isPublic: true,
+        },
+      },
+    ],
+  },
+
+  {
+    path: '/privacy',
+    component: PublicLayout,
+    children: [
+      {
+        path: '',
+        name: 'PrivacyPolicy',
+        component: () => import('@/views/PrivacyPolicyView.vue'),
+        meta: {
+          title: 'Chính sách Bảo mật',
+          description: 'Chính sách bảo mật dữ liệu Google Workspace và AI của G-Ops Hub.',
+          isPublic: true,
+        },
+      },
+    ],
+  },
+  {
+    path: '/policy',
+    redirect: '/privacy',
+  },
+  {
+    path: '/terms',
+    component: PublicLayout,
+    children: [
+      {
+        path: '',
+        name: 'TermsOfService',
+        component: () => import('@/views/TermsOfServiceView.vue'),
+        meta: {
+          title: 'Điều khoản Sử dụng',
+          description: 'Điều khoản sử dụng cổng điều hành và lịch công khai G-Ops Hub.',
           isPublic: true,
         },
       },

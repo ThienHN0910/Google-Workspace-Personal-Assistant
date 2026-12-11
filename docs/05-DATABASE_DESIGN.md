@@ -314,35 +314,32 @@
 
 ---
 
-## 4. Indexes
+## 4. Indexes (tự động tạo trong `MongoDbContext.cs`)
 
 | Collection | Index Fields | Type | Mục đích |
 |------------|-------------|------|----------|
-| `cleanup_logs` | `{ executedAt: -1 }` | Descending | Query logs gần nhất |
-| `cleanup_logs` | `{ ruleId: 1, executedAt: -1 }` | Compound | Logs theo rule |
-| `ai_drafts` | `{ status: 1, createdAt: -1 }` | Compound | Pending drafts |
-| `ai_drafts` | `{ originalEmail.gmailMessageId: 1 }` | Unique-sparse | Dedup |
-| `extracted_schedules` | `{ status: 1, startTime: 1 }` | Compound | Upcoming schedules |
-| `transactions` | `{ transactionDate: -1 }` | Descending | Monthly reports |
-| `transactions` | `{ sourceEmailId: 1 }` | Unique | Dedup |
-| `drive_audit_logs` | `{ monitoredFolderId: 1, actionTimestamp: -1 }` | Compound | Audit timeline |
+| `cleanup_reviews` | `{ emailId: 1 }` | Unique | Dedup email chờ duyệt |
+| `cleanup_feedbacks` | `{ reviewId: 1 }` | Unique partial | Dedup phản hồi theo review |
+| `appconfigurations` | `{ key: 1 }` | Ascending | Đọc nhanh cài đặt |
+| `cleanup_logs` | `{ executedAt: -1 }` | TTL (90 ngày) | Query logs gần nhất + tự dọn sau 90 ngày |
+| `email_action_logs` | `{ executedAt: -1 }` | TTL (90 ngày) | Query nhật ký email + tự dọn sau 90 ngày |
+| `drive_audit_logs` | `{ actionTimestamp: -1 }` | TTL (90 ngày) | Audit timeline + tự dọn sau 90 ngày |
+| `transactions` | `{ transactionDate: -1 }`, `{ sourceEmailId: 1 }` | Desc / Asc | Báo cáo tháng + dedup email ngân hàng |
 | `security_alerts` | `{ isResolved: 1, createdAt: -1 }` | Compound | Active alerts |
-| `notifications` | `{ isRead: 1, createdAt: -1 }` | Compound | Unread feed |
+| `extracted_schedules` | `{ sourceEmailId: 1 }` | Ascending | Tránh trích xuất trùng email |
 
 ---
 
 ## 5. Data Retention Policy
 
-Để giữ storage trong giới hạn 512MB free tier:
+Để giữ storage trong giới hạn 512MB M0 free tier:
 
 | Collection | Retention | Cleanup Strategy |
 |------------|-----------|-----------------|
-| `cleanup_logs` | 90 ngày | TTL index hoặc cron job |
-| `ai_drafts` | 180 ngày | TTL cho status=sent/rejected |
-| `drive_audit_logs` | 90 ngày | TTL index |
-| `notifications` | 30 ngày (read), 90 ngày (unread) | Cron job |
-| `transactions` | Vĩnh viễn | Backup rồi archive yearly |
-| `security_alerts` | 180 ngày (resolved) | TTL cho resolved alerts |
+| `cleanup_logs` | 90 ngày | TTL index tự động (`MongoDbContext`) |
+| `email_action_logs` | 90 ngày | TTL index tự động (`MongoDbContext`) |
+| `drive_audit_logs` | 90 ngày | TTL index tự động (`MongoDbContext`) |
+| `transactions`, `cleanup_feedbacks`, `cleanup_rules`, `extracted_schedules` | Vĩnh viễn | Giữ làm dữ liệu tài chính và lịch sử học AI |
 
 ### MongoDB TTL Index Example
 
