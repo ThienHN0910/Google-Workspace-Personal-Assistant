@@ -28,12 +28,24 @@ export const showToast = (toast: ToastPayload) => {
 export const initSignalR = async () => {
   if (connection) return;
 
+  // Vercel HTTP rewrites do not support WebSocket upgrades (they return 200 and spam console errors).
+  // Use SSE/LongPolling over relative HTTPS proxy, while keeping WebSockets enabled on local dev HTTP.
+  const isProxiedHttps = typeof window !== 'undefined' && window.location.protocol === 'https:';
+  const transport = isProxiedHttps
+    ? signalR.HttpTransportType.ServerSentEvents | signalR.HttpTransportType.LongPolling
+    : signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.ServerSentEvents | signalR.HttpTransportType.LongPolling;
+
   connection = new signalR.HubConnectionBuilder()
     .withUrl('/hubs/notifications', {
       accessTokenFactory: () => localStorage.getItem('gopshub_token') || '',
+      transport,
     })
-    .withAutomaticReconnect()
+    .withAutomaticReconnect([2000, 10000, 30000, 60000])
+    .configureLogging(signalR.LogLevel.Warning)
     .build();
+
+  connection.serverTimeoutInMilliseconds = 60000;
+  connection.keepAliveIntervalInMilliseconds = 15000;
 
   connection.on('ReceiveNotification', (data: { title: string; message: string; type: string }) => {
     const severity =

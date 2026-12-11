@@ -191,9 +191,10 @@ public class GetDriveGuardIntervalQueryHandler : IQueryHandler<GetDriveGuardInte
 
     public async Task<int> HandleAsync(GetDriveGuardIntervalQuery query, CancellationToken ct = default)
     {
-        var config = await _configRepo.FindOneAsync(c => c.Key == "DriveGuardInterval", ct);
-        if (config == null) return 5;
-        return int.TryParse(config.Value, out int minutes) ? minutes : 5;
+        var config = await _configRepo.FindOneAsync(c => c.Key == "DriveGuardIntervalMinutes", ct)
+            ?? await _configRepo.FindOneAsync(c => c.Key == "DriveGuardInterval", ct);
+        if (config == null) return 120;
+        return int.TryParse(config.Value, out int minutes) ? Math.Clamp(minutes, 1, 1440) : 120;
     }
 }
 
@@ -214,25 +215,29 @@ public class UpdateDriveGuardIntervalCommandHandler : ICommandHandler<UpdateDriv
 
     public async Task<int> HandleAsync(UpdateDriveGuardIntervalCommand command, CancellationToken ct = default)
     {
-        var config = await _configRepo.FindOneAsync(c => c.Key == "DriveGuardInterval", ct);
-        if (config == null)
+        var clamped = Math.Clamp(command.Minutes, 1, 1440);
+        foreach (var key in new[] { "DriveGuardIntervalMinutes", "DriveGuardInterval" })
         {
-            config = new AppConfiguration { Key = "DriveGuardInterval", Value = command.Minutes.ToString() };
-            await _configRepo.CreateAsync(config, ct);
-        }
-        else
-        {
-            config.Value = command.Minutes.ToString();
-            await _configRepo.UpdateAsync(config, ct);
+            var config = await _configRepo.FindOneAsync(c => c.Key == key, ct);
+            if (config == null)
+            {
+                await _configRepo.CreateAsync(new AppConfiguration { Key = key, Value = clamped.ToString() }, ct);
+            }
+            else
+            {
+                config.Value = clamped.ToString();
+                config.UpdatedAt = DateTime.UtcNow;
+                await _configRepo.UpdateAsync(config, ct);
+            }
         }
 
-        var cronExpr = GOpsHub.Application.Common.CronScheduleHelper.FromMinutes(command.Minutes, defaultMinutes: 50);
+        var cronExpr = GOpsHub.Application.Common.CronScheduleHelper.FromMinutes(clamped, defaultMinutes: 120);
         _recurringJobManager.AddOrUpdate<DriveGuardBackgroundJob>(
             "drive-guard-audit",
             job => job.RunAuditAsync(CancellationToken.None),
             cronExpr);
 
-        return command.Minutes;
+        return clamped;
     }
 }
 

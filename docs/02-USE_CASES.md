@@ -320,15 +320,14 @@ MonitoredFolder {
 
 **Priority**: 🟡 Should-Have
 
-**Mô tả**: Đẩy thông báo real-time sang Google Chat / Discord khi có sự kiện quan trọng.
+**Mô tả**: Đẩy thông báo sang Telegram Bot, Discord Webhook và Dashboard (SignalR), kèm báo cáo tổng kết cuối ngày.
 
 **Supported Channels**:
-- Dashboard (SignalR) — mặc định
-- Email notification
-- Discord Webhook
-- Google Chat Webhook (future)
+- Dashboard (SignalR — dùng SSE/LongPolling qua Vercel proxy) — nhận cả thông báo thường (`silent`) lẫn khẩn cấp
+- Telegram Bot (HTML + ChatOps polling commands)
+- Discord Webhook (Embeds Markdown)
 
-**Alert Types**:
-- 🔴 Critical: Suspicious file detected, Permission drift
-- 🟡 Warning: Bulk delete, AI draft needs review
-- 🔵 Info: Cleanup completed, Transaction logged, Backup done
+**Alert Policy**:
+- 🔴 Push tức thời (Telegram + Discord + Dashboard, chống lặp 6h): email khẩn cấp, file Drive nguy hiểm / xóa hàng loạt, Google token hết hạn (`invalid_grant`), Gemini chạm ngưỡng 429
+- 📊 Báo cáo tổng kết cuối ngày (`daily-digest`, mặc định 19:00 giờ VN): 1 tin duy nhất tổng hợp mail đã dọn, thu/chi, việc chờ duyệt, cảnh báo Drive, token AI & kết nối Google
+- 🔕 Sự kiện thường (`silent`): dọn mail xong, mail chờ duyệt, lịch hẹn mới, biến động số dư, cảnh báo TPM — chỉ hiện trên Dashboard

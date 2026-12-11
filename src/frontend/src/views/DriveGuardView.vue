@@ -24,7 +24,7 @@
           <h2>📂 Cấu hình Thư mục & Hệ thống</h2>
           <div class="config-interval">
             <label>Chu kỳ quét (phút):</label>
-            <input type="number" v-model="intervalMinutes" min="1" max="60" />
+            <input type="number" v-model.number="intervalMinutes" min="1" max="1440" />
             <button class="btn-small" @click="updateInterval" :disabled="updatingInterval">
               {{ updatingInterval ? 'Đang lưu...' : 'Áp dụng' }}
             </button>
@@ -221,15 +221,15 @@
         <div v-else class="alerts-list">
           <div v-for="a in alerts" :key="a.id" class="alert-card">
             <div class="alert-header">
-              <span class="file-name">{{ a.fileName }}</span>
-              <span class="severity-badge" :class="a.severity.toLowerCase()">{{ a.severity }}</span>
+              <span class="file-name">{{ a.fileName || a.filePath || 'Cảnh báo bảo mật Drive' }}</span>
+              <span class="severity-badge" :class="severityMeta(a.severity).cssClass">{{ severityMeta(a.severity).label }}</span>
             </div>
-            <p class="reason">{{ a.reason }}</p>
+            <p class="reason">{{ a.description || a.reason }}</p>
             <div class="alert-actions">
-              <button class="quarantine-btn" @click="handleQuarantine(a.fileId)">
+              <button v-if="a.fileId" class="quarantine-btn" @click="handleQuarantine(a.fileId)">
                 <i class="pi pi-shield"></i> Cách ly vào "G-Ops Quarantine"
               </button>
-              <button class="restore-btn" @click="handleRestore(a.fileId)" title="Khôi phục file">
+              <button v-if="a.fileId" class="restore-btn" @click="handleRestore(a.fileId)" title="Khôi phục file">
                 <i class="pi pi-replay"></i> Khôi phục
               </button>
               <button class="resolve-btn" @click="handleResolveAlert(a.id)">
@@ -247,9 +247,9 @@
         <div v-else class="logs-list">
           <div v-for="l in logs" :key="l.id" class="log-item">
             <span class="timestamp">{{ formatDate(l.actionTimestamp) }}</span>
-            <span class="action">{{ l.actionType }}</span>
-            <span class="user">{{ l.modifiedBy }}</span>
-            <span class="file">{{ l.fileName }}</span>
+            <span class="action">{{ formatDriveAction(l.action ?? l.actionType) }}</span>
+            <span class="user">{{ l.actorName || l.actorEmail || l.modifiedBy || 'Hệ thống' }}</span>
+            <span class="file">{{ l.fileName || l.details }}</span>
           </div>
         </div>
         <InfiniteScrollObserver :loading="loadingLogs" :has-more="hasMoreLogs" @load-more="loadMoreLogs" />
@@ -266,6 +266,41 @@ import { formatDateTime as formatDate, formatBytes } from '@/utils/formatters';
 
 const LoadingSpinner = defineAsyncComponent(() => import('@/components/common/LoadingSpinner.vue'));
 const InfiniteScrollObserver = defineAsyncComponent(() => import('@/components/common/InfiniteScrollObserver.vue'));
+
+const SEVERITY_MAP: Record<number, { label: string; cssClass: string }> = {
+  0: { label: 'Info', cssClass: 'info' },
+  1: { label: 'Warning', cssClass: 'warning' },
+  2: { label: 'High', cssClass: 'high' },
+  3: { label: 'Critical', cssClass: 'critical' },
+};
+
+const severityMeta = (severity: number | string | null | undefined) => {
+  if (typeof severity === 'number' && SEVERITY_MAP[severity]) {
+    return SEVERITY_MAP[severity];
+  }
+  const str = String(severity ?? 'Info');
+  const lower = str.toLowerCase();
+  const cssClass = ['info', 'warning', 'high', 'critical', 'medium', 'low'].includes(lower) ? lower : 'info';
+  return { label: str, cssClass };
+};
+
+const DRIVE_ACTION_MAP: Record<number, string> = {
+  0: 'Thêm mới',
+  1: 'Chỉnh sửa',
+  2: 'Đã xóa',
+  3: 'Thùng rác',
+  4: 'Di chuyển',
+  5: 'Chia sẻ',
+  6: 'Đổi quyền',
+  7: 'Đổi tên',
+};
+
+const formatDriveAction = (action: number | string | null | undefined) => {
+  if (typeof action === 'number' && DRIVE_ACTION_MAP[action]) {
+    return DRIVE_ACTION_MAP[action];
+  }
+  return action ? String(action) : 'Hoạt động';
+};
 
 const alerts = ref<any[]>([]);
 const logs = ref<any[]>([]);
