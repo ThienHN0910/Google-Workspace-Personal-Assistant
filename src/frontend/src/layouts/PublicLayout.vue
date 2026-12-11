@@ -68,6 +68,10 @@
           <span class="separator">•</span>
           <router-link to="/public/calendar">Khung Giờ Bận / Rảnh</router-link>
           <span class="separator">•</span>
+          <router-link to="/privacy">Bảo mật</router-link>
+          <span class="separator">•</span>
+          <router-link to="/terms">Điều khoản</router-link>
+          <span class="separator">•</span>
           <a href="https://github.com/ThienHN0910/Google-Workspace-Personal-Assistant" target="_blank" rel="noopener noreferrer">Mã Nguồn GitHub</a>
         </div>
       </div>

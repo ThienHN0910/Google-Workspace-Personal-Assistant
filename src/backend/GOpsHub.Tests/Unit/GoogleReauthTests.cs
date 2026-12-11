@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using FluentAssertions;
+using GOpsHub.API.Controllers;
 using GOpsHub.Application.Common;
 using GOpsHub.Application.Common.Interfaces;
 using GOpsHub.Application.Features.EmailOps;
@@ -115,5 +116,33 @@ public class GoogleReauthTests
 
         result.TotalProcessed.Should().Be(0);
         await gmail.DidNotReceiveWithAnyArgs().GetEmailsAsync(default!, default, default);
+    }
+
+    [Fact]
+    public void ResolveOAuthRedirectUri_UsesHttpsFrontendProxy_WhenBackendIsHttpOnly()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["FRONTEND_URL"] = "https://gwpa.thienhn.io.vn",
+            ["BACKEND_URL"] = "http://thienhn-gwpa.runasp.net",
+            ["GOOGLE_REDIRECT_URI"] = "http://thienhn-gwpa.runasp.net/api/v1/auth/google-callback"
+        }).Build();
+
+        AuthController.ResolveOAuthRedirectUri(config)
+            .Should().Be("https://gwpa.thienhn.io.vn/api/v1/auth/google-callback");
+    }
+
+    [Fact]
+    public void ResolveOAuthRedirectUri_PreservesLocalhost_InDevelopment()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["FRONTEND_URL"] = "http://localhost:5173",
+            ["BACKEND_URL"] = "http://localhost:5000",
+            ["GOOGLE_REDIRECT_URI"] = "http://localhost:5000/api/v1/auth/google-callback"
+        }).Build();
+
+        AuthController.ResolveOAuthRedirectUri(config)
+            .Should().Be("http://localhost:5000/api/v1/auth/google-callback");
     }
 }
