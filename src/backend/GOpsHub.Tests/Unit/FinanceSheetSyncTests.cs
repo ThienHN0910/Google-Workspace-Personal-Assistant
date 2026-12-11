@@ -1,9 +1,14 @@
 using System.Linq.Expressions;
 using FluentAssertions;
+using GOpsHub.API.Controllers;
+using GOpsHub.Application.Common;
+using GOpsHub.Application.Common.Interfaces;
+using GOpsHub.Application.Common.Models;
 using GOpsHub.Application.Features.Finance;
 using GOpsHub.Domain.Entities;
 using GOpsHub.Domain.Enums;
 using GOpsHub.Domain.Interfaces;
+using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using Xunit;
 
@@ -62,5 +67,48 @@ public class FinanceSheetSyncTests
         summary.TotalExpense.Should().Be(273_000m);
         summary.NetBalance.Should().Be(227_000m);
         summary.TotalTransactions.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task DashboardSummary_AndMonthlyFinanceSummary_UseIdenticalUtcBoundaries()
+    {
+        var vnNow = VietnamTime.ToLocal(DateTime.UtcNow);
+        var currentMonthStartVnUtc = new DateTime(vnNow.Year, vnNow.Month, 1, 0, 0, 0, DateTimeKind.Utc) - VietnamTime.Offset;
+
+        var transactions = new List<Transaction>
+        {
+            // 1 minute before current VN month started -> must be excluded on BOTH Dashboard & Finance
+            new() { TransactionDate = currentMonthStartVnUtc.AddMinutes(-1), TransactionType = TransactionType.Debit, Amount = 212_000 },
+            // 1 minute after current VN month started -> must be included on BOTH
+            new() { TransactionDate = currentMonthStartVnUtc.AddMinutes(1), TransactionType = TransactionType.Debit, Amount = 61_000 }
+        };
+
+        var txRepo = Substitute.For<IRepository<Transaction>>();
+        txRepo.FindAsync(Arg.Any<Expression<Func<Transaction, bool>>>(), Arg.Any<CancellationToken>())
+            .Returns(ci => transactions.Where(ci.ArgAt<Expression<Func<Transaction, bool>>>(0).Compile()).ToList());
+
+        var cleanupRepo = Substitute.For<IRepository<CleanupLog>>();
+        cleanupRepo.FindAsync(Arg.Any<Expression<Func<CleanupLog, bool>>>(), Arg.Any<CancellationToken>())
+            .Returns(Array.Empty<CleanupLog>());
+
+        var controller = new DashboardController(
+            cleanupRepo,
+            Substitute.For<IRepository<AIDraft>>(),
+            txRepo,
+            Substitute.For<IRepository<SecurityAlert>>(),
+            Substitute.For<IRepository<ExtractedSchedule>>(),
+            Substitute.For<IGmailService>());
+
+        var dashAction = await controller.GetSummary(CancellationToken.None);
+        var dashOk = dashAction.Should().BeOfType<OkObjectResult>().Subject;
+        var dashResp = dashOk.Value.Should().BeOfType<ApiResponse<object>>().Subject;
+        var dashData = dashResp.Data!;
+        var dashNet = (decimal)dashData.GetType().GetProperty("MonthlyNetBalance")!.GetValue(dashData)!;
+
+        var financeSummary = await new GetMonthlyFinanceSummaryQueryHandler(txRepo)
+            .HandleAsync(new GetMonthlyFinanceSummaryQuery());
+
+        dashNet.Should().Be(-61_000m);
+        financeSummary.NetBalance.Should().Be(dashNet);
     }
 }

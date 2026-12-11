@@ -49,8 +49,10 @@ public class DashboardController : ControllerBase
         var unreadEmails = await _gmailService.GetUnreadEmailCountAsync(ct);
 
         var vnNow = GOpsHub.Application.Common.VietnamTime.ToLocal(DateTime.UtcNow);
-        var monthStart = new DateTime(vnNow.Year, vnNow.Month, 1) - GOpsHub.Application.Common.VietnamTime.Offset;
-        var monthTransactions = await _transactionRepo.FindAsync(x => x.TransactionDate >= monthStart, ct);
+        var monthStartVnAsUtc = new DateTime(vnNow.Year, vnNow.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var monthStart = monthStartVnAsUtc - GOpsHub.Application.Common.VietnamTime.Offset;
+        var monthEnd = monthStartVnAsUtc.AddMonths(1) - GOpsHub.Application.Common.VietnamTime.Offset;
+        var monthTransactions = await _transactionRepo.FindAsync(x => x.TransactionDate >= monthStart && x.TransactionDate < monthEnd, ct);
         var totalIncome = monthTransactions.Where(x => x.TransactionType == Domain.Enums.TransactionType.Credit).Sum(x => x.Amount);
         var totalExpense = monthTransactions.Where(x => x.TransactionType == Domain.Enums.TransactionType.Debit).Sum(x => x.Amount);
 
