@@ -8,7 +8,6 @@
         <div class="title-text">
           <div class="title-row">
             <h1>Drive Guard & Security Audit</h1>
-            <span class="version-tag">UC05 • UC06</span>
           </div>
           <p class="subtitle">Giám sát biến động thư mục Google Drive, cách ly rủi ro & cảnh báo an ninh</p>
         </div>
@@ -471,7 +470,7 @@ const fetchData = async () => {
 };
 
 const pageLogs = ref(1);
-const hasMoreLogs = ref(true);
+const hasMoreLogs = ref(false);
 const loadingLogs = ref(false);
 
 const fetchLogs = async (page = 1) => {
@@ -756,13 +755,11 @@ onMounted(fetchData);
    CARD SECTION
    ============================================================ */
 .card-section {
-  background: rgba(15, 23, 42, 0.7);
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.14);
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 0.85rem;
   padding: 1.25rem;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
 
   .section-header {

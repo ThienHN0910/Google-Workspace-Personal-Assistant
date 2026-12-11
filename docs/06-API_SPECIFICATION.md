@@ -91,9 +91,16 @@ Lấy activity feed (mọi hoạt động gần đây).
 | Method | Endpoint | Mô tả |
 |--------|----------|-------|
 | `GET` | `/api/v1/public/calendar-status` | (Public Anonymous) Lấy danh sách lịch bận/sự kiện theo khoảng ngày (`startDate`, `endDate`) |
-| `GET` | `/api/v1/scheduling/upcoming` | (Admin) Lấy danh sách lịch sắp tới (`startDate`, `endDate`) |
-| `POST` | `/api/v1/scheduling/event` | (Admin) Tạo mới lịch hẹn (`isPublic` true/false, sync Google Calendar) |
-| `POST` | `/api/v1/tasks/task` | (Admin) Tạo mới công việc (tùy chọn sync Google Calendar + `isPublic`) |
+| `GET` | `/api/v1/scheduling?page=1&pageSize=10` | (Admin) Danh sách lịch trích xuất AI từ email |
+| `POST` | `/api/v1/scheduling/extract` | (Admin) Trích xuất lịch hẹn từ 1 email qua Gemini AI |
+| `POST` | `/api/v1/scheduling/{id}/confirm` | (Admin) Xác nhận và đẩy lịch trích xuất lên Google Calendar |
+| `DELETE` | `/api/v1/scheduling/{id}` | (Admin) Xóa 1 bản ghi lịch trích xuất |
+| `DELETE` | `/api/v1/scheduling/pending` | (Admin) Xóa toàn bộ lịch trích xuất đang ở trạng thái chờ duyệt (`PendingConfirm`) |
+| `GET` | `/api/v1/scheduling/calendars` | (Admin) Danh sách Google Calendars |
+| `GET` | `/api/v1/scheduling/upcoming` | (Admin) Lấy danh sách sự kiện Google Calendar (`startDate`, `endDate`, `calendarId`) |
+| `POST` | `/api/v1/scheduling/manual` | (Admin) Tạo sự kiện thủ công trên Google Calendar |
+| `PUT` | `/api/v1/scheduling/events/{id}` | (Admin) Cập nhật sự kiện Google Calendar |
+| `DELETE` | `/api/v1/scheduling/events/{id}` | (Admin) Xóa sự kiện Google Calendar |
 
 ---
 

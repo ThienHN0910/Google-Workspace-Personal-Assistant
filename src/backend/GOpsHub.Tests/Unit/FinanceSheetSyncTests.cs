@@ -1,7 +1,10 @@
+using System.Linq.Expressions;
 using FluentAssertions;
 using GOpsHub.Application.Features.Finance;
 using GOpsHub.Domain.Entities;
 using GOpsHub.Domain.Enums;
+using GOpsHub.Domain.Interfaces;
+using NSubstitute;
 using Xunit;
 
 namespace GOpsHub.Tests.Unit;
@@ -33,5 +36,31 @@ public class FinanceSheetSyncTests
     public void FormatFileNamePattern_ExpandsDateTokens(string? pattern, string expected)
     {
         FinanceSheetSync.FormatFileNamePattern(pattern, new DateTime(2026, 11, 1)).Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task MonthlySummaryQuery_UsesVietnamMonthBoundaries()
+    {
+        var all = new List<Transaction>
+        {
+            // 2026-11-30 23:59 VN -> excluded from Dec 2026
+            new() { TransactionDate = new DateTime(2026, 11, 30, 16, 59, 0, DateTimeKind.Utc), TransactionType = TransactionType.Debit, Amount = 100_000 },
+            // 2026-12-01 01:00 VN -> included in Dec 2026
+            new() { TransactionDate = new DateTime(2026, 11, 30, 18, 0, 0, DateTimeKind.Utc), TransactionType = TransactionType.Debit, Amount = 273_000 },
+            // 2026-12-12 09:00 VN -> included in Dec 2026
+            new() { TransactionDate = new DateTime(2026, 12, 12, 2, 0, 0, DateTimeKind.Utc), TransactionType = TransactionType.Credit, Amount = 500_000 }
+        };
+
+        var repo = Substitute.For<IRepository<Transaction>>();
+        repo.FindAsync(Arg.Any<Expression<Func<Transaction, bool>>>(), Arg.Any<CancellationToken>())
+            .Returns(ci => all.Where(ci.ArgAt<Expression<Func<Transaction, bool>>>(0).Compile()).ToList());
+
+        var handler = new GetMonthlyFinanceSummaryQueryHandler(repo);
+        var summary = await handler.HandleAsync(new GetMonthlyFinanceSummaryQuery(2026, 12));
+
+        summary.TotalIncome.Should().Be(500_000m);
+        summary.TotalExpense.Should().Be(273_000m);
+        summary.NetBalance.Should().Be(227_000m);
+        summary.TotalTransactions.Should().Be(2);
     }
 }

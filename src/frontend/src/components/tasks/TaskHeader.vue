@@ -7,7 +7,6 @@
       <div class="title-text">
         <div class="title-row">
           <h1>Google Tasks Management</h1>
-          <span class="version-tag">UC03 Sync</span>
         </div>
         <p class="subtitle">Quản lý công việc đa danh sách, phân cấp subtask đồng bộ hai chiều</p>
       </div>

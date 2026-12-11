@@ -8,7 +8,6 @@
         <div class="title-text">
           <div class="title-row">
             <h1>Lịch Hẹn & Google Calendar Cockpit</h1>
-            <span class="version-tag">UC03 Scheduling</span>
           </div>
           <p class="subtitle">Đồng bộ 2 chiều với Google Calendar — Lưới tương tác & Trích xuất AI</p>
         </div>
@@ -30,7 +29,7 @@
         <button :class="{ active: activeTab === 'extracted' }" @click="activeTab = 'extracted'">
           <i class="pi pi-sparkles"></i>
           <span>Trích xuất từ Email</span>
-          <span v-if="extractedSchedules.length > 0" class="tab-badge-violet">{{ extractedSchedules.length }}</span>
+          <span v-if="pendingExtractedCount > 0" class="tab-badge-violet">{{ pendingExtractedCount }}</span>
         </button>
       </div>
     </div>
@@ -82,8 +81,10 @@
       :loading="loading.extracted"
       :has-more="hasMoreExtracted"
       :action-in-progress-id="actionInProgressId"
+      :rejecting-all="rejectingAllPending"
       @confirm="handleConfirmExtracted"
       @delete="handleDeleteExtracted"
+      @reject-all-pending="handleRejectAllPendingExtracted"
       @load-more="loadMoreExtracted"
     />
 
@@ -137,7 +138,7 @@ import { useTabRoute } from '@/composables/useTabRoute';
 
 const googleError = ref<string | null>(null);
 
-const activeTab = useTabRoute(['calendar', 'extracted'] as const, 'calendar');
+const activeTab = useTabRoute(['calendar', 'extracted'] as const, 'calendar', '/calendar');
 const viewMode = ref<'week' | 'month' | 'agenda'>('week');
 const currentDate = ref(new Date());
 
@@ -146,11 +147,14 @@ const selectedCalendarId = ref('primary');
 
 const upcomingEvents = ref<any[]>([]);
 const extractedSchedules = ref<any[]>([]);
+const pendingExtractedCount = computed(
+  () => extractedSchedules.value.filter(s => s.status !== 2 && s.status !== 0).length
+);
 const selectedEvent = ref<any | null>(null);
 
 const loading = ref({
   upcoming: false,
-  extracted: false,
+  extracted: true,
 });
 
 // Date Navigation
@@ -445,7 +449,8 @@ const handleCreateManual = async (payload: {
 
 // Extracted schedules logic
 const extractedPage = ref(1);
-const hasMoreExtracted = ref(true);
+const hasMoreExtracted = ref(false);
+const rejectingAllPending = ref(false);
 
 const fetchExtracted = async (page = 1) => {
   loading.value.extracted = true;
@@ -535,14 +540,41 @@ const handleDeleteExtracted = async (id: string, isConfirmed: boolean) => {
   }
 };
 
+const handleRejectAllPendingExtracted = async () => {
+  const pendingCount = pendingExtractedCount.value;
+  if (pendingCount === 0) return;
+  if (!confirm(`Xóa tất cả ${pendingCount} lịch hẹn đang chờ xác nhận? (Các lịch đã đồng bộ Google Calendar vẫn được giữ nguyên).`)) return;
+
+  rejectingAllPending.value = true;
+  try {
+    const res: any = await api.delete('/scheduling/pending');
+    if (res.success) {
+      extractedSchedules.value = extractedSchedules.value.filter(s => s.status === 2 || s.status === 0);
+      showToast({
+        severity: 'info',
+        summary: 'Đã dọn dẹp',
+        detail: res.message || `Đã xóa ${res.data ?? pendingCount} lịch chờ duyệt.`,
+      });
+    }
+  } catch (e: any) {
+    showToast({
+      severity: 'error',
+      summary: 'Lỗi hệ thống',
+      detail: e.message || 'Không thể xóa hàng loạt lịch chờ duyệt.',
+    });
+  } finally {
+    rejectingAllPending.value = false;
+  }
+};
+
 onMounted(async () => {
+  fetchExtracted(1);
   await fetchCalendars();
   if (!googleError.value) {
     fetchCalendarEvents();
   } else {
     loading.value.upcoming = false;
   }
-  fetchExtracted(1);
 });
 </script>
 

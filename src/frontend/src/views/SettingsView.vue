@@ -7,7 +7,7 @@
           <i class="pi pi-cog"></i>
         </div>
         <div class="title-text">
-          <h1>Cài đặt Hệ thống <span class="version-tag">Ops Console</span></h1>
+          <h1>Cài đặt Hệ thống</h1>
           <p class="subtitle">Quản lý toàn diện chu kỳ tác vụ chạy ngầm, thông báo đa kênh, trợ lý AI và lưu trữ Drive</p>
         </div>
       </div>
@@ -154,7 +154,7 @@ import { useTabRoute } from '@/composables/useTabRoute';
 const LoadingSpinner = defineAsyncComponent(() => import('@/components/common/LoadingSpinner.vue'));
 
 type SettingsTab = 'jobs' | 'alerts' | 'ai' | 'storage';
-const activeTab = useTabRoute<SettingsTab>(['jobs', 'alerts', 'ai', 'storage'] as const, 'jobs');
+const activeTab = useTabRoute<SettingsTab>(['jobs', 'alerts', 'ai', 'storage'] as const, 'jobs', '/settings');
 const loading = ref(false);
 const saving = ref(false);
 const savingCurrentSection = ref(false);

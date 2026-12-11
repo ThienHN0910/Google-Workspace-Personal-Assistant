@@ -8,7 +8,6 @@
         <div class="title-text">
           <div class="title-row">
             <h1>Trung tâm điều khiển (Command Center)</h1>
-            <span class="version-tag">Ops v2.4</span>
           </div>
           <p class="subtitle">Chào mừng trở lại, {{ authStore.user?.displayName || 'Admin' }} 👋</p>
         </div>
@@ -53,7 +52,7 @@
         </div>
         <div class="card-title">Bản nháp AI chờ duyệt</div>
         <div class="stat-val" :class="{ warning: (summary.pendingDraftsCount || 0) > 0 }">{{ summary.pendingDraftsCount || 0 }}</div>
-        <router-link v-if="(summary.pendingDraftsCount || 0) > 0" to="/email?tab=drafts" class="card-footer link">Duyệt ngay ➔</router-link>
+        <router-link v-if="(summary.pendingDraftsCount || 0) > 0" to="/email/drafts" class="card-footer link">Duyệt ngay ➔</router-link>
         <div v-else class="card-footer">UC02 AI Drafts</div>
       </div>
 
@@ -89,7 +88,7 @@
         <div class="stat-val">
           {{ formatTokens(aiUsage.totalTokens) }}
         </div>
-        <router-link to="/settings?tab=ai" class="card-footer link">
+        <router-link to="/settings/ai" class="card-footer link">
           Giám sát: 14 RPM / 498 RPD ➔
         </router-link>
       </div>
@@ -509,15 +508,13 @@ onMounted(() => {
 }
 
 .bento-card {
-  background: rgba(15, 23, 42, 0.7);
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.14);
   border-top: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 0.85rem;
   padding: 1.15rem;
   display: flex;
   flex-direction: column;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
   transition: all 0.15s ease;
 
@@ -601,13 +598,11 @@ onMounted(() => {
 }
 
 .feed-section {
-  background: rgba(15, 23, 42, 0.7);
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.14);
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 0.85rem;
   padding: 1.15rem;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   display: flex;
   flex-direction: column;
 

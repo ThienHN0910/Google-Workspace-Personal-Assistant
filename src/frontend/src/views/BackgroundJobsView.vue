@@ -9,7 +9,6 @@
         <div class="title-text">
           <div class="title-row">
             <h1>Trung tâm Tác vụ Chạy ngầm (Background Automation Hub)</h1>
-            <span class="version-tag">Hangfire • 2h Engine</span>
           </div>
           <p class="subtitle">Giám sát {{ jobs.length || 6 }} tác vụ tự động hóa, theo dõi lịch sử thực thi và kích hoạt theo yêu cầu</p>
         </div>
@@ -19,7 +18,7 @@
           <i class="pi" :class="(loadingJobs || loadingHistory) ? 'pi-spin pi-spinner' : 'pi-refresh'"></i>
           <span>Làm mới</span>
         </button>
-        <router-link to="/settings?tab=jobs" class="btn-action btn-settings" title="Cấu hình chu kỳ thời gian">
+        <router-link to="/settings/jobs" class="btn-action btn-settings" title="Cấu hình chu kỳ thời gian">
           <i class="pi pi-cog"></i>
           <span>Cấu hình chu kỳ</span>
         </router-link>
@@ -35,7 +34,7 @@
         <div class="stat-details">
           <span class="stat-label">Chu kỳ hoạt động</span>
           <span class="stat-val">{{ jobs.length || 6 }} tác vụ</span>
-          <span class="stat-sub">Mặc định 2 giờ / lần</span>
+          <span class="stat-sub">Tự động theo lịch (Hangfire)</span>
         </div>
       </div>
 
@@ -335,7 +334,7 @@ interface JobExecutionHistory {
   exceptionDetails?: string;
 }
 
-const activeTab = useTabRoute(['upcoming', 'history'] as const, 'upcoming');
+const activeTab = useTabRoute(['upcoming', 'history'] as const, 'upcoming', '/background-jobs');
 const jobs = ref<JobInfo[]>([]);
 const history = ref<JobExecutionHistory[]>([]);
 const loadingJobs = ref(false);

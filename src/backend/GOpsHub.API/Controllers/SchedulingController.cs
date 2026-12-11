@@ -66,6 +66,16 @@ public class SchedulingController : ControllerBase
     }
 
     /// <summary>
+    /// Reject and delete all pending extracted schedules from database (UC03)
+    /// </summary>
+    [HttpDelete("pending")]
+    public async Task<ActionResult<ApiResponse<int>>> RejectAllPendingSchedules()
+    {
+        var deletedCount = await _dispatcher.SendAsync(new RejectAllPendingSchedulesCommand());
+        return Ok(ApiResponse<int>.Ok(deletedCount, $"Đã xóa {deletedCount} lịch trích xuất chờ duyệt."));
+    }
+
+    /// <summary>
     /// Get all user calendars (UC03)
     /// </summary>
     [HttpGet("calendars")]

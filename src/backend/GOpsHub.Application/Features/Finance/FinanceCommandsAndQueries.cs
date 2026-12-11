@@ -1,3 +1,4 @@
+using GOpsHub.Application.Common;
 using GOpsHub.Application.Common.CQRS;
 using GOpsHub.Application.Common.Interfaces;
 using GOpsHub.Application.Common.Models;
@@ -339,10 +340,12 @@ public class GetMonthlyFinanceSummaryQueryHandler : IQueryHandler<GetMonthlyFina
 
     public async Task<FinanceMonthlySummaryDto> HandleAsync(GetMonthlyFinanceSummaryQuery query, CancellationToken ct = default)
     {
-        var targetYear = query.Year ?? DateTime.UtcNow.Year;
-        var targetMonth = query.Month ?? DateTime.UtcNow.Month;
-        var startDate = new DateTime(targetYear, targetMonth, 1, 0, 0, 0, DateTimeKind.Utc);
-        var endDate = startDate.AddMonths(1);
+        var vnNow = VietnamTime.ToLocal(DateTime.UtcNow);
+        var targetYear = query.Year ?? vnNow.Year;
+        var targetMonth = query.Month ?? vnNow.Month;
+        var monthStartVnAsUtc = new DateTime(targetYear, targetMonth, 1, 0, 0, 0, DateTimeKind.Utc);
+        var startDate = monthStartVnAsUtc - VietnamTime.Offset;
+        var endDate = monthStartVnAsUtc.AddMonths(1) - VietnamTime.Offset;
 
         var transactions = await _transactionRepo.FindAsync(t => t.TransactionDate >= startDate && t.TransactionDate < endDate, ct);
         var totalIncome = transactions.Where(t => t.TransactionType == TransactionType.Credit).Sum(t => t.Amount);

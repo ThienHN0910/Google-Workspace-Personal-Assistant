@@ -117,6 +117,27 @@ public class DeleteExtractedScheduleCommandHandler : ICommandHandler<DeleteExtra
     }
 }
 
+public record RejectAllPendingSchedulesCommand : ICommand<int>;
+
+public class RejectAllPendingSchedulesCommandHandler : ICommandHandler<RejectAllPendingSchedulesCommand, int>
+{
+    private readonly IRepository<ExtractedSchedule> _scheduleRepo;
+
+    public RejectAllPendingSchedulesCommandHandler(IRepository<ExtractedSchedule> scheduleRepo)
+    {
+        _scheduleRepo = scheduleRepo;
+    }
+
+    public async Task<int> HandleAsync(RejectAllPendingSchedulesCommand command, CancellationToken ct = default)
+    {
+        var pending = await _scheduleRepo.FindAsync(s => s.Status == ScheduleStatus.PendingConfirm, ct);
+        if (pending.Count == 0) return 0;
+
+        await _scheduleRepo.DeleteManyAsync(s => s.Status == ScheduleStatus.PendingConfirm, ct);
+        return pending.Count;
+    }
+}
+
 public record GetSchedulesQuery(int Page = 1, int PageSize = 10) : IQuery<PagedResult<ExtractedSchedule>>;
 
 public class GetSchedulesQueryHandler : IQueryHandler<GetSchedulesQuery, PagedResult<ExtractedSchedule>>

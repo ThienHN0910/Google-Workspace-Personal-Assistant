@@ -8,7 +8,6 @@
         <div class="title-text">
           <div class="title-row">
             <h1>Telemetry Tài Chính & Biến Động Số Dư</h1>
-            <span class="version-tag">UC04 Finance</span>
           </div>
           <p class="subtitle">Báo cáo thu/chi tự động, trích xuất email ngân hàng & Đồng bộ Google Sheets</p>
         </div>
@@ -368,7 +367,7 @@ const syncTransactions = async () => {
 };
 
 const page = ref(1);
-const hasMore = ref(true);
+const hasMore = ref(false);
 
 const fetchTransactions = async (pageIndex = 1) => {
   loading.value = true;
