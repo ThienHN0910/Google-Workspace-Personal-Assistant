@@ -55,7 +55,8 @@ public class BackgroundJobsController : ControllerBase
             ["bank-telemetry"] = ("Đồng bộ Biến động số dư Ngân hàng (UC04)", "Quét email ngân hàng, bóc tách AI giao dịch và tự động ghi vào Google Sheets."),
             ["calendar-extractor"] = ("Trích xuất Lịch hẹn thông minh (UC03)", "Quét email mới tìm kiếm lịch hẹn/phỏng vấn và tạo danh sách chờ duyệt."),
             ["daily-digest"] = ("Báo cáo tổng kết hằng ngày", "Gửi một báo cáo tổng hợp cuối ngày qua Telegram/Discord: email đã dọn, thu/chi, việc chờ duyệt, Drive và kết nối Google."),
-            ["google-token-health"] = ("Kiểm tra Token Google hằng ngày", "Thử làm mới refresh token Google mỗi sáng; gửi cảnh báo kèm link đăng nhập lại và tạm dừng tác vụ nếu token chết.")
+            ["google-token-health"] = ("Kiểm tra Token Google hằng ngày", "Thử làm mới refresh token Google mỗi sáng; gửi cảnh báo kèm link đăng nhập lại và tạm dừng tác vụ nếu token chết."),
+            ["db-maintenance"] = ("Dọn dẹp DB định kỳ (MongoDB)", "Mỗi Chủ nhật 03:00 VN xóa các bản ghi đã xử lý xong quá 30 ngày (drafts, reviews, schedules, alerts) để giữ MongoDB M0 gọn nhẹ.")
         };
 
         var result = new List<JobInfoDto>();
@@ -229,6 +230,10 @@ public class BackgroundJobsController : ControllerBase
         if (typeName.Contains("GoogleTokenHealth", StringComparison.OrdinalIgnoreCase))
         {
             return ("google-token-health", "Kiểm tra Token Google hằng ngày");
+        }
+        if (typeName.Contains("DbMaintenance", StringComparison.OrdinalIgnoreCase))
+        {
+            return ("db-maintenance", "Dọn dẹp DB định kỳ (MongoDB)");
         }
 
         return (typeName.ToLowerInvariant(), $"{typeName}.{job.Method?.Name ?? "Execute"}");

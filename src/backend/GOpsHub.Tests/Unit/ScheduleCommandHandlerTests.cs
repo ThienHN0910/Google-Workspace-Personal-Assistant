@@ -96,7 +96,11 @@ public class ScheduleCommandHandlerTests
         await job.RunScheduleExtractionAsync();
 
         await gmail.Received(1).GetEmailsAsync(
-            Arg.Is<string>(q => q.Contains("-category:promotions") && q.Contains("-category:social") && q.Contains("-category:updates")),
+            Arg.Is<string>(q =>
+                q.Contains("newer_than:30d") &&
+                q.Contains("-category:promotions") &&
+                q.Contains("-category:social") &&
+                q.Contains("-category:updates")),
             15,
             Arg.Any<CancellationToken>());
     }

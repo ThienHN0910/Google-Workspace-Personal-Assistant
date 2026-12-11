@@ -321,9 +321,9 @@
 | `cleanup_reviews` | `{ emailId: 1 }` | Unique | Dedup email chờ duyệt |
 | `cleanup_feedbacks` | `{ reviewId: 1 }` | Unique partial | Dedup phản hồi theo review |
 | `appconfigurations` | `{ key: 1 }` | Ascending | Đọc nhanh cài đặt |
-| `cleanup_logs` | `{ executedAt: -1 }` | TTL (90 ngày) | Query logs gần nhất + tự dọn sau 90 ngày |
-| `email_action_logs` | `{ executedAt: -1 }` | TTL (90 ngày) | Query nhật ký email + tự dọn sau 90 ngày |
-| `drive_audit_logs` | `{ actionTimestamp: -1 }` | TTL (90 ngày) | Audit timeline + tự dọn sau 90 ngày |
+| `cleanup_logs` | `{ executedAt: -1 }` | TTL (30 ngày) | Query logs gần nhất + tự dọn sau 30 ngày |
+| `email_action_logs` | `{ executedAt: -1 }` | TTL (30 ngày) | Query nhật ký email + tự dọn sau 30 ngày |
+| `drive_audit_logs` | `{ actionTimestamp: -1 }` | TTL (30 ngày) | Audit timeline + tự dọn sau 30 ngày |
 | `transactions` | `{ transactionDate: -1 }`, `{ sourceEmailId: 1 }` | Desc / Asc | Báo cáo tháng + dedup email ngân hàng |
 | `security_alerts` | `{ isResolved: 1, createdAt: -1 }` | Compound | Active alerts |
 | `extracted_schedules` | `{ sourceEmailId: 1 }` | Ascending | Tránh trích xuất trùng email |
@@ -336,10 +336,11 @@
 
 | Collection | Retention | Cleanup Strategy |
 |------------|-----------|-----------------|
-| `cleanup_logs` | 90 ngày | TTL index tự động (`MongoDbContext`) |
-| `email_action_logs` | 90 ngày | TTL index tự động (`MongoDbContext`) |
-| `drive_audit_logs` | 90 ngày | TTL index tự động (`MongoDbContext`) |
-| `transactions`, `cleanup_feedbacks`, `cleanup_rules`, `extracted_schedules` | Vĩnh viễn | Giữ làm dữ liệu tài chính và lịch sử học AI |
+| `cleanup_logs` | 30 ngày | TTL index tự động (`MongoDbContext`) |
+| `email_action_logs` | 30 ngày | TTL index tự động (`MongoDbContext`) |
+| `drive_audit_logs` | 30 ngày | TTL index tự động (`MongoDbContext`) |
+| `ai_drafts`, `cleanup_reviews`, `extracted_schedules`, `security_alerts` (đã xử lý) | 30 ngày sau xử lý | Job Hangfire hằng tuần `db-maintenance` (Chủ nhật 03:00 VN) |
+| `transactions`, `cleanup_feedbacks`, `cleanup_rules`, `ai_token_usage_monthly` | Vĩnh viễn | Giữ làm dữ liệu tài chính, học AI và quy tắc hệ thống |
 
 ### MongoDB TTL Index Example
 

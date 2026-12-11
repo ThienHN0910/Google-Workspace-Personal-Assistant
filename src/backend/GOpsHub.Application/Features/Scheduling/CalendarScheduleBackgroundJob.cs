@@ -43,7 +43,7 @@ public class CalendarScheduleBackgroundJob
 
         try
         {
-            var query = "is:unread -category:promotions -category:social -category:updates (meeting OR interview OR \"lịch hẹn\" OR \"phỏng vấn\" OR flight OR \"vé máy bay\" OR appointment)";
+            var query = "is:unread newer_than:30d -category:promotions -category:social -category:updates (meeting OR interview OR \"lịch hẹn\" OR \"phỏng vấn\" OR flight OR \"vé máy bay\" OR appointment)";
             var emails = await _gmailService.GetEmailsAsync(query, 15, ct);
 
             if (emails == null || !emails.Any())

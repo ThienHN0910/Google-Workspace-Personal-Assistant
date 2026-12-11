@@ -228,6 +228,12 @@ using (var scope = app.Services.CreateScope())
             "google-token-health", job => job.RunAsync(CancellationToken.None),
             "0 8 * * *",
             new RecurringJobOptions { TimeZone = GOpsHub.Application.Common.VietnamTime.TimeZone });
+
+        // 7. Weekly DB maintenance at 03:00 Vietnam time every Sunday (prunes resolved >30d records)
+        recurringJobManager.AddOrUpdate<GOpsHub.Application.Features.Notifications.DbMaintenanceBackgroundJob>(
+            "db-maintenance", job => job.RunAsync(CancellationToken.None),
+            "0 3 * * 0",
+            new RecurringJobOptions { TimeZone = GOpsHub.Application.Common.VietnamTime.TimeZone });
     }
     catch (Exception ex)
     {
