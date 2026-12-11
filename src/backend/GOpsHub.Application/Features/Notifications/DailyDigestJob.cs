@@ -107,6 +107,17 @@ public class DailyDigestJob
         if (openAlerts > 0) sb.AppendLine($"<b>🚨 Drive Guard</b>: {openAlerts} cảnh báo chưa xử lý");
         sb.AppendLine($"<b>🤖 AI tháng này</b>: {usage.TotalTokens:N0} token");
 
+        if (vnNow.DayOfWeek == DayOfWeek.Sunday)
+        {
+            var maintConf = await _config.FindOneAsync(c => c.Key == DbMaintenanceBackgroundJob.LastResultConfigKey, ct);
+            if (DbMaintenanceBackgroundJob.TryParseLastResult(maintConf?.Value, out var ranAtUtc, out var maint) &&
+                utcNow - ranAtUtc <= TimeSpan.FromHours(24) &&
+                maint.TotalDeleted > 0)
+            {
+                sb.AppendLine($"<b>🧹 Dọn DB tuần</b>: đã xóa <b>{maint.TotalDeleted}</b> bản ghi đã xử lý (&gt;30 ngày)");
+            }
+        }
+
         sb.Append(google.IsConnected
             ? "<b>🔑 Google</b>: kết nối bình thường ✅"
             : $"<b>🔑 Google</b>: ⚠️ cần đăng nhập lại" +

@@ -30,7 +30,7 @@ public class BackgroundJobsControllerTests
         var apiResponse = okResult.Value.Should().BeOfType<ApiResponse<List<JobInfoDto>>>().Subject;
         apiResponse.Success.Should().BeTrue();
         apiResponse.Data.Should().NotBeNull();
-        apiResponse.Data.Count.Should().BeGreaterThanOrEqualTo(6);
+        apiResponse.Data.Count.Should().BeGreaterThanOrEqualTo(7);
 
         var jobIds = apiResponse.Data.Select(j => j.Id).ToList();
         jobIds.Should().Contain(new[]
@@ -40,7 +40,8 @@ public class BackgroundJobsControllerTests
             "bank-telemetry",
             "calendar-extractor",
             "daily-digest",
-            "google-token-health"
+            "google-token-health",
+            "db-maintenance"
         });
     }
 

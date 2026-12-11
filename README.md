@@ -18,13 +18,14 @@
 ## 🌟 Key Features
 
 ### ⚙️ Background Automation Hub (Hangfire Engine)
-- **6 Scheduled Recurring Jobs** running server-side with zero manual intervention (intervals configurable in Settings, defaults shown):
+- **7 Scheduled Recurring Jobs** running server-side with zero manual intervention (intervals configurable in Settings, defaults shown):
   - **Drive Guard Audit (`drive-guard-audit`)**: Scans monitored folders every **2 hours**; detects suspicious executables (`.exe`, `.bat`, `.scr`, `.rar`, `.7z`...) and alerts on bulk deletion (threshold configurable, default **3 files**).
   - **Bank Telemetry Sync (`bank-telemetry`)**: Scans bank balance fluctuation emails every **2 hours**, parses financial records via Gemini AI, and syncs to Google Sheets.
   - **Regex-First Email Cleanup (`email-cleanup`)**: Sweeps inbox every **2 hours** using saved preferences and approved regex rules first, followed by AI classification (unknown types go to a review queue, never auto-trashed).
   - **Smart Calendar Extractor (`calendar-extractor`)**: Scans incoming communications every **2 hours** for interview invitations and schedule requests.
   - **Daily Digest (`daily-digest`)**: One evening report (default **19:00 Vietnam time**, editable in Settings > Alerts) summarising emails cleaned, income/expense of the day, items waiting for approval, Drive alerts, AI token usage and Google connection health.
   - **Google Token Health (`google-token-health`)**: Every day at **08:00 Vietnam time** performs a real refresh-token exchange. If Google answers `invalid_grant` (token revoked, or expired after 7 days because the OAuth app is in *Testing* status) it pushes a Telegram/Discord alert with a re-login link (max once per day), shows a red banner in the app and **pauses all Google/Gemini jobs** until you sign in again.
+  - **Weekly DB Maintenance (`db-maintenance`)**: Every **Sunday at 03:00 Vietnam time** removes processed/resolved records older than 30 days (`ai_drafts`, `cleanup_reviews`, confirmed `extracted_schedules`, resolved `security_alerts`) alongside 30-day MongoDB TTL indexes on operational logs (`cleanup_logs`, `email_action_logs`, `drive_audit_logs`) to keep Atlas M0 (512 MB) lean.
 - **Dynamic Hangfire Rescheduling**: Changing intervals in the Settings Hub immediately reschedules Hangfire cron jobs without requiring a backend server restart.
 
 ### 🧹 Regex-First EmailOps & Few-Shot AI Learning (UC01)

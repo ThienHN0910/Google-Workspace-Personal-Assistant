@@ -135,6 +135,7 @@ const getJobIcon = (id: string) => {
     case 'calendar-extractor': return 'pi pi-calendar';
     case 'daily-digest': return 'pi pi-chart-bar';
     case 'google-token-health': return 'pi pi-key';
+    case 'db-maintenance': return 'pi pi-database';
     default: return 'pi pi-cog';
   }
 };
@@ -147,6 +148,7 @@ const getJobColor = (id: string) => {
     case 'calendar-extractor': return 'color-amber';
     case 'daily-digest': return 'color-indigo';
     case 'google-token-health': return 'color-emerald';
+    case 'db-maintenance': return 'color-blue';
     default: return 'color-blue';
   }
 };

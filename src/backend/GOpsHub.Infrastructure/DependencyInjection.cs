@@ -63,6 +63,7 @@ public static class DependencyInjection
         services.AddScoped<GOpsHub.Application.Features.Scheduling.CalendarScheduleBackgroundJob>();
         services.AddScoped<GOpsHub.Application.Features.Notifications.DailyDigestJob>();
         services.AddScoped<GOpsHub.Application.Features.Notifications.GoogleTokenHealthJob>();
+        services.AddScoped<GOpsHub.Application.Features.Notifications.DbMaintenanceBackgroundJob>();
 
         // Hangfire Setup
         var mongoConnString = configuration["MONGODB_CONNECTION_STRING"]

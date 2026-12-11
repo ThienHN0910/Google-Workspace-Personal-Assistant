@@ -36,9 +36,9 @@ public class MongoDbContext
                 PartialFilterExpression = new JsonFilterDefinition<CleanupFeedback>("{ reviewId: { $type: 'string' } }")
             }));
 
-        // Free-tier MongoDB M0 indexes: 90-day TTL on operational logs (keeps 512MB quota healthy)
+        // Free-tier MongoDB M0 indexes: 30-day TTL on operational logs (keeps 512MB quota healthy)
         // plus query/sort indexes on transactions, alerts, schedules, and configuration.
-        var logRetention = TimeSpan.FromDays(90);
+        var logRetention = TimeSpan.FromDays(30);
 
         GetCollection<AppConfiguration>().Indexes.CreateOne(new CreateIndexModel<AppConfiguration>(
             Builders<AppConfiguration>.IndexKeys.Ascending(x => x.Key),
