@@ -27,6 +27,9 @@ public class SystemSettingsDto
     public string? TelegramBotToken { get; set; }
     public string? TelegramChatId { get; set; }
     public bool EnableDiscord { get; set; } = true;
+    public bool DailyDigestEnabled { get; set; } = true;
+    /// <summary>Vietnam local time "HH:mm" when the evening digest is pushed.</summary>
+    public string DailyDigestTime { get; set; } = "19:00";
     public string? DiscordWebhookUrl { get; set; }
 
     // 3. Trợ lý AI & Quota
@@ -102,6 +105,10 @@ public class GetSystemSettingsQueryHandler : IQueryHandler<GetSystemSettingsQuer
 
         if (configMap.TryGetValue("EnableDiscord", out var ed) && bool.TryParse(ed, out var edVal))
             dto.EnableDiscord = edVal;
+
+        if (configMap.TryGetValue("DailyDigestEnabled", out var dde) && bool.TryParse(dde, out var ddeVal))
+            dto.DailyDigestEnabled = ddeVal;
+        dto.DailyDigestTime = GOpsHub.Application.Common.VietnamTime.NormalizeTime(configMap.GetValueOrDefault("DailyDigestTime"));
 
         dto.DiscordWebhookUrl = configMap.GetValueOrDefault("DiscordWebhookUrl")
             ?? _configuration["Alerting:DiscordWebhookUrl"]
@@ -184,6 +191,8 @@ public class UpdateSystemSettingsCommandHandler : ICommandHandler<UpdateSystemSe
             ["TelegramChatId"] = s.TelegramChatId ?? string.Empty,
             ["EnableDiscord"] = s.EnableDiscord.ToString(),
             ["DiscordWebhookUrl"] = s.DiscordWebhookUrl ?? string.Empty,
+            ["DailyDigestEnabled"] = s.DailyDigestEnabled.ToString(),
+            ["DailyDigestTime"] = GOpsHub.Application.Common.VietnamTime.NormalizeTime(s.DailyDigestTime),
 
             ["GeminiModel"] = string.IsNullOrWhiteSpace(s.GeminiModel) ? "gemini-3.5-flash-lite" : s.GeminiModel.Trim(),
             ["DefaultLanguage"] = s.DefaultLanguage ?? "vi",
@@ -228,6 +237,20 @@ public class UpdateSystemSettingsCommandHandler : ICommandHandler<UpdateSystemSe
 
 public static class HangfireJobRescheduler
 {
+    public static void ScheduleDigest(IRecurringJobManager manager, SystemSettingsDto s)
+    {
+        if (!s.DailyDigestEnabled)
+        {
+            manager.RemoveIfExists("daily-digest");
+            return;
+        }
+        manager.AddOrUpdate<GOpsHub.Application.Features.Notifications.DailyDigestJob>(
+            "daily-digest",
+            job => job.RunAsync(CancellationToken.None),
+            GOpsHub.Application.Common.VietnamTime.DailyCron(s.DailyDigestTime),
+            new RecurringJobOptions { TimeZone = GOpsHub.Application.Common.VietnamTime.TimeZone });
+    }
+
     public static void RescheduleJobs(IRecurringJobManager recurringJobManager, SystemSettingsDto s, ILogger logger)
     {
         try
@@ -256,6 +279,8 @@ public static class HangfireJobRescheduler
                 "calendar-extractor",
                 job => job.RunScheduleExtractionAsync(CancellationToken.None),
                 calCron);
+
+            HangfireJobRescheduler.ScheduleDigest(recurringJobManager, s);
 
             logger.LogInformation("Successfully rescheduled all Hangfire background jobs with new intervals.");
         }
@@ -310,6 +335,8 @@ public class UpdateSettingsSectionCommandHandler : ICommandHandler<UpdateSetting
                 keyValues["TelegramChatId"] = s.TelegramChatId ?? string.Empty;
                 keyValues["EnableDiscord"] = s.EnableDiscord.ToString();
                 keyValues["DiscordWebhookUrl"] = s.DiscordWebhookUrl ?? string.Empty;
+                keyValues["DailyDigestEnabled"] = s.DailyDigestEnabled.ToString();
+                keyValues["DailyDigestTime"] = GOpsHub.Application.Common.VietnamTime.NormalizeTime(s.DailyDigestTime);
                 break;
 
             case "ai":
@@ -356,6 +383,11 @@ public class UpdateSettingsSectionCommandHandler : ICommandHandler<UpdateSetting
         }
 
         // CHỈ cập nhật Hangfire khi thay đổi section jobs/intervals!
+        if (section == "alerts" || section == "alerting")
+        {
+            HangfireJobRescheduler.ScheduleDigest(_recurringJobManager, s);
+        }
+
         if (section == "jobs" || section == "intervals")
         {
             HangfireJobRescheduler.RescheduleJobs(_recurringJobManager, s, _logger);

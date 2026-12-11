@@ -18,11 +18,13 @@
 ## 🌟 Key Features
 
 ### ⚙️ Background Automation Hub (Hangfire Engine)
-- **4 Scheduled Recurring Jobs** running server-side with zero manual intervention:
-  - **Drive Guard Audit (`drive-guard-audit`)**: Scans monitored folders every **50 minutes**; detects suspicious executables (`.exe`, `.bat`, `.zip`, `.scr`) and alerts on bulk deletion (**>= 3 files**).
-  - **Bank Telemetry Sync (`bank-telemetry`)**: Scans bank balance fluctuation emails every **30 minutes**, parses financial records via Gemini AI, and syncs to Google Sheets.
-  - **Regex-First Email Cleanup (`email-cleanup`)**: Sweeps inbox every **12 hours** using regex patterns first, followed by AI pattern learning for recurring spam.
+- **6 Scheduled Recurring Jobs** running server-side with zero manual intervention (intervals configurable in Settings, defaults shown):
+  - **Drive Guard Audit (`drive-guard-audit`)**: Scans monitored folders every **2 hours**; detects suspicious executables (`.exe`, `.bat`, `.scr`, `.rar`, `.7z`...) and alerts on bulk deletion (threshold configurable, default **3 files**).
+  - **Bank Telemetry Sync (`bank-telemetry`)**: Scans bank balance fluctuation emails every **2 hours**, parses financial records via Gemini AI, and syncs to Google Sheets.
+  - **Regex-First Email Cleanup (`email-cleanup`)**: Sweeps inbox every **2 hours** using saved preferences and approved regex rules first, followed by AI classification (unknown types go to a review queue, never auto-trashed).
   - **Smart Calendar Extractor (`calendar-extractor`)**: Scans incoming communications every **2 hours** for interview invitations and schedule requests.
+  - **Daily Digest (`daily-digest`)**: One evening report (default **19:00 Vietnam time**, editable in Settings > Alerts) summarising emails cleaned, income/expense of the day, items waiting for approval, Drive alerts, AI token usage and Google connection health.
+  - **Google Token Health (`google-token-health`)**: Every day at **08:00 Vietnam time** performs a real refresh-token exchange. If Google answers `invalid_grant` (token revoked, or expired after 7 days because the OAuth app is in *Testing* status) it pushes a Telegram/Discord alert with a re-login link (max once per day), shows a red banner in the app and **pauses all Google/Gemini jobs** until you sign in again.
 - **Dynamic Hangfire Rescheduling**: Changing intervals in the Settings Hub immediately reschedules Hangfire cron jobs without requiring a backend server restart.
 
 ### 🧹 Regex-First EmailOps & Few-Shot AI Learning (UC01)
@@ -55,7 +57,7 @@
   - **Search Engine Crawl Directives**: `robots.txt` and `sitemap.xml` properly route bots to guest portals and exclude internal admin APIs.
 
 ### 🤖 Telegram ChatOps & Interactive Inline Control
-- **Interactive Inline Buttons**: Real-time cleanup notifications come with clickable Telegram inline buttons:
+- **Inline Buttons (infrastructure ready)**: `INotificationService` can attach Telegram inline keyboards and the polling bot handles the callbacks, but the scheduled jobs currently send plain messages; rule management is done through the commands below:
   - `[✅ Bật quy tắc ngay]`: Instantly activates newly learned rules with a single tap.
   - `[🗑️ Xóa quy tắc]`: Permanently deletes unwanted rule suggestions directly from Telegram chat without opening a browser.
 - **Short 8-Character ID Prefix Matching**: Telegram bot commands support convenient 8-character ID prefixes (e.g., `/enable_rule 67e2a9bf`) instead of cumbersome full Mongo ObjectIds or UUIDs.
@@ -100,7 +102,7 @@
 ### 🔔 Cyber-Cockpit UI & Real-Time Alerting (UC12)
 - **Modern Dark UI Design**: High-performance cyber-cockpit theme built with PrimeFlex and custom SCSS with 60fps hardware-accelerated animations.
 - **Auto-Dismissing Toast Notifications**: Top-right toast notifications auto-dismiss after **4 seconds** for success/info alerts, while critical errors persist until acknowledged.
-- **Multi-Channel Alerts**: Telegram push notifications with HTML formatting and Discord embedded webhooks categorized by severity (`critical`, `warning`, `info`).
+- **Multi-Channel Alerts with low noise**: Only urgent events are pushed immediately to Telegram (HTML) and Discord (embeds): urgent emails, dangerous Drive files, Google re-login required, Gemini HTTP 429. Identical alerts are de-duplicated for 6 hours. Routine events (cleanup finished, mail awaiting review, new schedule, bank sync, TPM peak) use the `silent` type: they appear on the dashboard only and are summarised in the daily digest.
 - **Dynamic Runtime Settings**: Updates to Bot Tokens and Chat IDs made in the Settings UI take effect immediately in database configuration (`AppConfiguration`) without server reboot.
 
 ### 💓 Anti-Sleep Keep-Alive Heartbeat (MonsterASP Free Tier)
@@ -140,7 +142,7 @@
 │                    │                                      │
 │  ┌─────────────────┴───────────────────────────────┐     │
 │  │  Application Layer: Native CQRS Dispatcher      │     │
-│  │  Hangfire Recurring Engine (4 Automation Jobs)  │     │
+│  │  Hangfire Recurring Engine (6 Jobs)             │     │
 │  └─────────────────┬───────────────────────────────┘     │
 │                    │                                      │
 │  ┌─────────────────┴───────────────────────────────┐     │

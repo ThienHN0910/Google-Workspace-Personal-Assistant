@@ -49,6 +49,14 @@ public class AdminGoogleCredentialProvider : IAdminGoogleCredentialProvider
             return null;
         }
 
+        // The refresh token is known to be dead: don't hit Google on every job/request. Only an explicit
+        // verification (forceRefresh) may retry; a fresh sign-in clears the flag.
+        if (user.GoogleReauthRequired && !forceRefresh)
+        {
+            _logger.LogWarning("Skipping {ApiName}: Google re-authentication required since {At:o}.", apiName, user.GoogleAuthErrorAt);
+            return null;
+        }
+
         var accessToken = _encryptionService.Decrypt(user.GoogleAccessToken);
 
         // Auto-refresh token if expired, expiring within 5 minutes, or forced
@@ -65,9 +73,20 @@ public class AdminGoogleCredentialProvider : IAdminGoogleCredentialProvider
                     accessToken = newTokens.AccessToken;
                     user.GoogleAccessToken = _encryptionService.Encrypt(newTokens.AccessToken);
                     user.GoogleTokenExpiresAt = DateTime.UtcNow.AddSeconds(newTokens.ExpiresInSeconds);
+                    user.GoogleLastRefreshOkAt = DateTime.UtcNow;
+                    user.GoogleReauthRequired = false;
+                    user.GoogleAuthError = null;
+                    user.GoogleAuthErrorAt = null;
+                    user.GoogleAuthAlertedAt = null;
                     await _userRepo.UpdateAsync(user, ct);
 
                     _logger.LogInformation("Successfully refreshed Google access token for {ApiName} API.", apiName);
+                }
+                catch (GoogleTokenInvalidException ex)
+                {
+                    _logger.LogError(ex, "Google refresh token is no longer valid ({ApiName}). Marking re-authentication required.", apiName);
+                    await MarkReauthRequiredAsync(user, ex.Message, ct);
+                    return null;
                 }
                 catch (Exception ex)
                 {
@@ -90,5 +109,20 @@ public class AdminGoogleCredentialProvider : IAdminGoogleCredentialProvider
         }
 
         return GoogleCredential.FromAccessToken(accessToken);
+    }
+
+    private async Task MarkReauthRequiredAsync(AdminUser user, string error, CancellationToken ct)
+    {
+        user.GoogleReauthRequired = true;
+        user.GoogleAuthError = error;
+        user.GoogleAuthErrorAt ??= DateTime.UtcNow;
+        try
+        {
+            await _userRepo.UpdateAsync(user, ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not persist Google re-authentication flag.");
+        }
     }
 }

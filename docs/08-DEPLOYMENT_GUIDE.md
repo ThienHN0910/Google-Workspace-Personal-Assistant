@@ -257,3 +257,14 @@ jobs:
 - [ ] Hangfire dashboard secured
 - [ ] Serilog logging configured
 - [ ] Health check endpoint active
+
+
+---
+
+## Troubleshooting: auto-cleanup silently stops after some days
+
+Symptom: jobs show `SUCCEEDED` but no mail is cleaned any more. Cause: Google answered `invalid_grant` when refreshing the access token. The most common reason is the OAuth consent screen being in **Testing** publishing status, where refresh tokens expire after **7 days**.
+
+- Permanent fix: Google Cloud Console → *APIs & Services → OAuth consent screen* → **Publish app** (status *In production*). Sensitive scopes will show an "unverified app" warning for personal use, which is fine for a single admin account.
+- What the app does now: the daily `google-token-health` job (08:00 Vietnam time) exchanges the refresh token for real. On failure it sends one Telegram/Discord alert per day with a re-login link, shows a red banner in the UI, and the Google jobs skip their runs (log line `skipped: Google connection needs re-authentication`) until you sign in again. Signing in clears the flag automatically.
+- Required environment variables for the alert link: `BACKEND_URL` and `FRONTEND_URL`.

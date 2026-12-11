@@ -30,14 +30,22 @@
 }
 ```
 
-### `POST /api/v1/auth/refresh`
-Refresh JWT token (sử dụng httpOnly cookie).
+### `GET /api/v1/auth/google-redirect?returnUrl=<frontend>` (anonymous)
+Chuyển hướng sang màn hình consent của Google (`access_type=offline`, `prompt=consent`). `returnUrl` là origin frontend sẽ nhận kết quả.
 
-### `POST /api/v1/auth/logout`
-Logout, invalidate refresh token.
+### `GET /api/v1/auth/google-callback` (anonymous)
+Google gọi về với `code`; backend đổi lấy access/refresh token, mã hoá lưu vào `AdminUser`, **xoá cờ `googleReauthRequired`**, rồi redirect về `{frontend}/login?code=<one-time>`.
+
+### `POST /api/v1/auth/exchange` (anonymous)
+Đổi `code` dùng một lần (60 giây) lấy JWT nội bộ. (Không có endpoint `refresh`/`logout`: JWT hết hạn thì đăng nhập lại.)
 
 ### `GET /api/v1/auth/me`
 Lấy thông tin user hiện tại.
+
+### `GET /api/v1/auth/google-status`
+Tình trạng kết nối Google của admin: `isConnected`, `reauthRequired`, `error`, `errorAt`, `lastRefreshOkAt`, `tokenExpiresAt`, `reconnectUrl`. Frontend dùng để hiện banner đỏ "Google cần đăng nhập lại" (poll mỗi 15 phút).
+
+> **Settings**: `GET/PUT /api/v1/settings` và `PUT /api/v1/settings/section/{jobs|alerts|ai|storage|keepalive}`. Section `alerts` có thêm `dailyDigestEnabled` và `dailyDigestTime` (`HH:mm`, giờ Việt Nam).
 
 ---
 

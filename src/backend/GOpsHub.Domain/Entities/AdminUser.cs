@@ -30,6 +30,24 @@ public class AdminUser : BaseEntity
     [BsonElement("googleTokenExpiresAt")]
     public DateTime? GoogleTokenExpiresAt { get; set; }
 
+    /// <summary>True once Google rejected the refresh token (invalid_grant: revoked, or 7-day expiry in Testing mode).
+    /// Background jobs must stop calling Google until the admin signs in again.</summary>
+    [BsonElement("googleReauthRequired")]
+    public bool GoogleReauthRequired { get; set; }
+
+    [BsonElement("googleAuthError")]
+    public string? GoogleAuthError { get; set; }
+
+    [BsonElement("googleAuthErrorAt")]
+    public DateTime? GoogleAuthErrorAt { get; set; }
+
+    /// <summary>Last time a "please sign in again" alert was pushed (used to throttle to one per day).</summary>
+    [BsonElement("googleAuthAlertedAt")]
+    public DateTime? GoogleAuthAlertedAt { get; set; }
+
+    [BsonElement("googleLastRefreshOkAt")]
+    public DateTime? GoogleLastRefreshOkAt { get; set; }
+
     [BsonElement("settings")]
     public UserSettings Settings { get; set; } = new();
 

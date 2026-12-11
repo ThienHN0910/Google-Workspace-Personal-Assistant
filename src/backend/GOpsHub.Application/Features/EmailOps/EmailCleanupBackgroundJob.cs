@@ -19,6 +19,7 @@ public class EmailCleanupBackgroundJob
     private readonly IAiUsageTracker _usage;
     private readonly INotificationService _notifications;
     private readonly ILogger<EmailCleanupBackgroundJob> _logger;
+    private readonly IGoogleConnectionMonitor? _googleMonitor;
 
     public EmailCleanupBackgroundJob(
         IRepository<CleanupRule> ruleRepo,
@@ -30,8 +31,10 @@ public class EmailCleanupBackgroundJob
         INotificationService notificationService,
         ILogger<EmailCleanupBackgroundJob> logger,
         IRepository<CleanupFeedback>? feedbackRepo = null,
-        IRepository<CleanupReview>? reviewRepo = null)
+        IRepository<CleanupReview>? reviewRepo = null,
+        IGoogleConnectionMonitor? googleMonitor = null)
     {
+        _googleMonitor = googleMonitor;
         _rules = ruleRepo;
         _runs = logRepo;
         _actions = actionLogRepo;
@@ -47,6 +50,11 @@ public class EmailCleanupBackgroundJob
     public async Task<CleanupLogResult> RunAutoCleanupAsync(CancellationToken ct = default)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
+        if (_googleMonitor != null && !await _googleMonitor.EnsureHealthyAsync(ct))
+        {
+            _logger.LogWarning("Email cleanup skipped: Google connection needs re-authentication.");
+            return new CleanupLogResult { TotalDurationMs = watch.ElapsedMilliseconds };
+        }
         var sessionId = Guid.NewGuid().ToString("N")[..8];
         var activeRules = (await _rules.FindAsync(x => x.IsActive &&
             x.ApprovalStatus == CleanupRuleApprovalStatus.Approved, ct))
@@ -200,7 +208,7 @@ public class EmailCleanupBackgroundJob
         if (result.TotalTrashed > 0)
         {
             await _notifications.SendNotificationAsync("Dọn dẹp Inbox hoàn tất",
-                $"Đã chuyển {result.TotalTrashed} email vào Thùng rác.", "info", ct);
+                $"Đã chuyển {result.TotalTrashed} email vào Thùng rác.", "silent", ct);
         }
         return result;
     }
@@ -254,7 +262,7 @@ public class EmailCleanupBackgroundJob
                 Status = CleanupReviewStatus.Pending
             }, ct);
             await _notifications.SendNotificationAsync("Email chờ duyệt dọn dẹp",
-                $"Email '{email.Subject}' đang chờ bạn chọn Xóa hoặc Giữ.", "warning", ct);
+                $"Email '{email.Subject}' đang chờ bạn chọn Xóa hoặc Giữ.", "silent", ct);
         }
         catch (Exception ex)
         {

@@ -41,14 +41,15 @@ public class DashboardController : ControllerBase
     [HttpGet("summary")]
     public async Task<IActionResult> GetSummary(CancellationToken ct)
     {
-        var today = DateTime.UtcNow.Date;
+        var today = GOpsHub.Application.Common.VietnamTime.StartOfTodayUtc();
 
         var cleanupLogs = await _cleanupLogRepo.FindAsync(x => x.ExecutedAt >= today, ct);
         var cleanedToday = cleanupLogs.Sum(x => x.TotalTrashed + x.TotalArchived);
 
         var unreadEmails = await _gmailService.GetUnreadEmailCountAsync(ct);
 
-        var monthStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+        var vnNow = GOpsHub.Application.Common.VietnamTime.ToLocal(DateTime.UtcNow);
+        var monthStart = new DateTime(vnNow.Year, vnNow.Month, 1) - GOpsHub.Application.Common.VietnamTime.Offset;
         var monthTransactions = await _transactionRepo.FindAsync(x => x.TransactionDate >= monthStart, ct);
         var totalIncome = monthTransactions.Where(x => x.TransactionType == Domain.Enums.TransactionType.Credit).Sum(x => x.Amount);
         var totalExpense = monthTransactions.Where(x => x.TransactionType == Domain.Enums.TransactionType.Debit).Sum(x => x.Amount);

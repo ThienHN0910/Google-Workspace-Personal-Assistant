@@ -202,6 +202,28 @@ using (var scope = app.Services.CreateScope())
         // 4. Smart Calendar Schedule Extractor Job (UC03 - Default: Every 2 hours)
         SafeAddOrUpdateJob<GOpsHub.Application.Features.Scheduling.CalendarScheduleBackgroundJob>(
             recurringJobManager, "calendar-extractor", job => job.RunScheduleExtractionAsync(CancellationToken.None), calCron, "0 */2 * * *");
+
+        // 5. Evening digest (Vietnam time, configurable in Settings > Alerts)
+        var digestEnabledConf = configRepo.FindOneAsync(c => c.Key == "DailyDigestEnabled", CancellationToken.None).GetAwaiter().GetResult();
+        var digestTimeConf = configRepo.FindOneAsync(c => c.Key == "DailyDigestTime", CancellationToken.None).GetAwaiter().GetResult();
+        var digestEnabled = !(digestEnabledConf != null && bool.TryParse(digestEnabledConf.Value, out var dEn) && !dEn);
+        if (digestEnabled)
+        {
+            recurringJobManager.AddOrUpdate<GOpsHub.Application.Features.Notifications.DailyDigestJob>(
+                "daily-digest", job => job.RunAsync(CancellationToken.None),
+                GOpsHub.Application.Common.VietnamTime.DailyCron(digestTimeConf?.Value),
+                new RecurringJobOptions { TimeZone = GOpsHub.Application.Common.VietnamTime.TimeZone });
+        }
+        else
+        {
+            recurringJobManager.RemoveIfExists("daily-digest");
+        }
+
+        // 6. Daily Google refresh-token probe at 08:00 Vietnam time (alerts only when broken)
+        recurringJobManager.AddOrUpdate<GOpsHub.Application.Features.Notifications.GoogleTokenHealthJob>(
+            "google-token-health", job => job.RunAsync(CancellationToken.None),
+            "0 8 * * *",
+            new RecurringJobOptions { TimeZone = GOpsHub.Application.Common.VietnamTime.TimeZone });
     }
     catch (Exception ex)
     {

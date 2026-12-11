@@ -66,6 +66,29 @@
       </div>
     </div>
 
+    <div class="card-box mt-3">
+      <div class="box-header">
+        <h3><i class="pi pi-calendar-clock"></i> Báo cáo tổng kết hằng ngày</h3>
+        <label class="switch-toggle">
+          <input type="checkbox" v-model="form.dailyDigestEnabled" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <p class="box-desc">
+        Mỗi ngày một tin duy nhất gửi qua Telegram/Discord: số mail đã dọn, thu/chi trong ngày, việc đang chờ duyệt, cảnh báo Drive và tình trạng kết nối Google.
+        Các sự kiện thường (dọn mail xong, mail chờ duyệt, lịch hẹn mới, giao dịch) chỉ hiện trên Dashboard; chỉ cảnh báo khẩn (email khẩn, file nguy hiểm, Google cần đăng nhập lại, hết quota AI) mới gửi ngay.
+      </p>
+      <div class="settings-grid" :class="{ 'disabled-section': !form.dailyDigestEnabled }">
+        <div class="setting-item">
+          <label>
+            <span>Giờ gửi báo cáo</span>
+            <span class="field-hint">Giờ Việt Nam (mặc định 19:00)</span>
+          </label>
+          <input type="time" v-model="form.dailyDigestTime" />
+        </div>
+      </div>
+    </div>
+
     <div class="section-footer-actions">
       <span v-if="isDirty" class="dirty-notice">
         <i class="pi pi-exclamation-circle"></i> Kênh thông báo có thay đổi chưa lưu.
@@ -93,6 +116,8 @@ export interface AlertsSettingsForm {
   telegramChatId: string;
   enableDiscord: boolean;
   discordWebhookUrl: string;
+  dailyDigestEnabled: boolean;
+  dailyDigestTime: string;
 }
 
 const props = defineProps<{
