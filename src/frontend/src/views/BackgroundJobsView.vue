@@ -11,7 +11,7 @@
             <h1>Trung tâm Tác vụ Chạy ngầm (Background Automation Hub)</h1>
             <span class="version-tag">Hangfire • 2h Engine</span>
           </div>
-          <p class="subtitle">Giám sát 4 chu kỳ tự động hóa, theo dõi lịch sử thực thi và kích hoạt tác vụ theo yêu cầu</p>
+          <p class="subtitle">Giám sát {{ jobs.length || 6 }} tác vụ tự động hóa, theo dõi lịch sử thực thi và kích hoạt theo yêu cầu</p>
         </div>
       </div>
       <div class="header-actions">
@@ -34,7 +34,7 @@
         </div>
         <div class="stat-details">
           <span class="stat-label">Chu kỳ hoạt động</span>
-          <span class="stat-val">{{ jobs.length || 4 }} tác vụ</span>
+          <span class="stat-val">{{ jobs.length || 6 }} tác vụ</span>
           <span class="stat-sub">Mặc định 2 giờ / lần</span>
         </div>
       </div>
@@ -444,6 +444,8 @@ const getJobIcon = (id: string) => {
     case 'email-cleanup': return 'pi pi-inbox';
     case 'bank-telemetry': return 'pi pi-wallet';
     case 'calendar-extractor': return 'pi pi-calendar';
+    case 'daily-digest': return 'pi pi-chart-bar';
+    case 'google-token-health': return 'pi pi-key';
     default: return 'pi pi-cog';
   }
 };
@@ -454,16 +456,25 @@ const getJobColor = (id: string) => {
     case 'email-cleanup': return 'color-indigo';
     case 'bank-telemetry': return 'color-emerald';
     case 'calendar-extractor': return 'color-amber';
+    case 'daily-digest': return 'color-indigo';
+    case 'google-token-health': return 'color-emerald';
     default: return 'color-blue';
   }
 };
 
 const getHumanCron = (cron: string) => {
   if (!cron) return 'Mặc định';
+  if (cron === '0 * * * *') return 'Mỗi 1 giờ';
   if (cron === '0 */2 * * *' || cron === '*/120 * * * *') return 'Mỗi 2 giờ';
   if (cron === '*/30 * * * *') return 'Mỗi 30 phút';
   if (cron === '*/50 * * * *') return 'Mỗi 50 phút';
   if (cron === '0 */12 * * *') return 'Mỗi 12 giờ';
+  const dailyMatch = /^(\d{1,2})\s+(\d{1,2})\s+\*\s+\*\s+\*$/.exec(cron.trim());
+  if (dailyMatch) {
+    const m = dailyMatch[1].padStart(2, '0');
+    const h = dailyMatch[2].padStart(2, '0');
+    return `Hằng ngày lúc ${h}:${m} (VN)`;
+  }
   return 'Theo chu kỳ tùy chỉnh';
 };
 

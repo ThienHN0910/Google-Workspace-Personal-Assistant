@@ -64,12 +64,11 @@ Anyone → [Truy cập G-Ops Hub URL]
 
 | Token | Lifetime | Storage | Purpose |
 |-------|----------|---------|---------|
-| JWT Access Token | 1 giờ | httpOnly cookie | API authentication |
-| JWT Refresh Token | 30 ngày | httpOnly cookie + MongoDB | Renew JWT |
-| Google Access Token | 1 giờ | Server-side (encrypted in DB) | Google API calls |
-| Google Refresh Token | Không hết hạn* | Server-side (encrypted in DB) | Renew Google AT |
+| JWT Access Token | 24 giờ | `localStorage` (`gopshub_token`) | API & SignalR authentication |
+| Google Access Token | 1 giờ | Server-side (AES encrypted in DB) | Google API calls |
+| Google Refresh Token | Vĩnh viễn (In production) / 7 ngày (Testing) | Server-side (AES encrypted in DB) | Renew Google Access Token |
 
-> Vì chỉ có 1 user, token lifetime có thể dài hơn bình thường (1h access, 30d refresh).
+> JWT được trao đổi qua one-time code (`POST /api/v1/auth/exchange`, TTL 60 giây) sau Google OAuth callback; không dùng httpOnly cookie hay JWT Refresh Token. Khi Google Refresh Token bị thu hồi hoặc hết hạn 7 ngày (chế độ Testing), `AdminUser.GoogleReauthRequired` được bật, job Google tạm dừng và cảnh báo Telegram/Discord được gửi mỗi ngày 1 lần.
 
 ---
 
@@ -179,11 +178,10 @@ router.beforeEach((to) => {
 
 ### 5.1 Measures
 
-- JWT in **httpOnly, Secure, SameSite=Lax** cookies (Lax vì cross-origin Vercel → MonsterASP)
-- Google tokens **encrypted at rest** trong MongoDB
-- Admin email **hardcoded** — không thể thay đổi qua API
-- CORS: chỉ cho phép Vercel frontend domain
-- Rate limiting trên login endpoint (chống brute force)
+- JWT gửi qua `Authorization: Bearer` header (SignalR dùng query `?access_token=...`)
+- Google tokens **encrypted at rest** trong MongoDB (`TokenEncryptionService`)
+- Admin email đọc từ `ADMIN_EMAIL` (mặc định `hnt.vn.vn@gmail.com`) — không cho phép tài khoản khác đăng nhập
+- CORS: cho phép `localhost`, `*.thienhn.io.vn`, `*.runasp.net` và `FRONTEND_URL`
 
 ### 5.2 Vercel → MonsterASP Proxy
 

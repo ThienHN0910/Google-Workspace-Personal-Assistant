@@ -35,6 +35,41 @@ public class MongoDbContext
                 Name = "ux_cleanup_feedback_review_id",
                 PartialFilterExpression = new JsonFilterDefinition<CleanupFeedback>("{ reviewId: { $type: 'string' } }")
             }));
+
+        // Free-tier MongoDB M0 indexes for frequent date/status queries to avoid full collection scans.
+        GetCollection<AppConfiguration>().Indexes.CreateOne(new CreateIndexModel<AppConfiguration>(
+            Builders<AppConfiguration>.IndexKeys.Ascending(x => x.Key),
+            new CreateIndexOptions { Name = "ix_appconfig_key" }));
+
+        GetCollection<CleanupLog>().Indexes.CreateOne(new CreateIndexModel<CleanupLog>(
+            Builders<CleanupLog>.IndexKeys.Descending(x => x.ExecutedAt),
+            new CreateIndexOptions { Name = "ix_cleanuplog_executed_at" }));
+
+        GetCollection<EmailActionLog>().Indexes.CreateOne(new CreateIndexModel<EmailActionLog>(
+            Builders<EmailActionLog>.IndexKeys.Descending(x => x.ExecutedAt),
+            new CreateIndexOptions { Name = "ix_emailactionlog_executed_at" }));
+
+        GetCollection<Transaction>().Indexes.CreateMany(new[]
+        {
+            new CreateIndexModel<Transaction>(
+                Builders<Transaction>.IndexKeys.Descending(x => x.TransactionDate),
+                new CreateIndexOptions { Name = "ix_transaction_date" }),
+            new CreateIndexModel<Transaction>(
+                Builders<Transaction>.IndexKeys.Ascending(x => x.SourceEmailId),
+                new CreateIndexOptions { Name = "ix_transaction_source_email_id" })
+        });
+
+        GetCollection<DriveAuditLog>().Indexes.CreateOne(new CreateIndexModel<DriveAuditLog>(
+            Builders<DriveAuditLog>.IndexKeys.Descending(x => x.ActionTimestamp),
+            new CreateIndexOptions { Name = "ix_driveauditlog_timestamp" }));
+
+        GetCollection<SecurityAlert>().Indexes.CreateOne(new CreateIndexModel<SecurityAlert>(
+            Builders<SecurityAlert>.IndexKeys.Ascending(x => x.IsResolved).Descending(x => x.CreatedAt),
+            new CreateIndexOptions { Name = "ix_securityalert_resolved_created" }));
+
+        GetCollection<ExtractedSchedule>().Indexes.CreateOne(new CreateIndexModel<ExtractedSchedule>(
+            Builders<ExtractedSchedule>.IndexKeys.Ascending(x => x.SourceEmailId),
+            new CreateIndexOptions { Name = "ix_extractedschedule_email_id" }));
     }
 
     public IMongoCollection<T> GetCollection<T>(string? name = null)

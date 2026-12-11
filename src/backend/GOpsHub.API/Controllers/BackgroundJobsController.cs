@@ -53,7 +53,9 @@ public class BackgroundJobsController : ControllerBase
             ["drive-guard-audit"] = ("Drive Guard Audit (UC05 & UC06)", "Quét biến động file Google Drive, phát hiện xóa hàng loạt và cảnh báo file nguy hiểm."),
             ["email-cleanup"] = ("Tự động dọn dẹp Inbox (UC01)", "Quét dọn thư rác, quảng cáo cũ theo quy tắc đã định, bảo vệ thư unread và gắn sao."),
             ["bank-telemetry"] = ("Đồng bộ Biến động số dư Ngân hàng (UC04)", "Quét email ngân hàng, bóc tách AI giao dịch và tự động ghi vào Google Sheets."),
-            ["calendar-extractor"] = ("Trích xuất Lịch hẹn thông minh (UC03)", "Quét email mới tìm kiếm lịch hẹn/phỏng vấn và tạo danh sách chờ duyệt.")
+            ["calendar-extractor"] = ("Trích xuất Lịch hẹn thông minh (UC03)", "Quét email mới tìm kiếm lịch hẹn/phỏng vấn và tạo danh sách chờ duyệt."),
+            ["daily-digest"] = ("Báo cáo tổng kết hằng ngày", "Gửi một báo cáo tổng hợp cuối ngày qua Telegram/Discord: email đã dọn, thu/chi, việc chờ duyệt, Drive và kết nối Google."),
+            ["google-token-health"] = ("Kiểm tra Token Google hằng ngày", "Thử làm mới refresh token Google mỗi sáng; gửi cảnh báo kèm link đăng nhập lại và tạm dừng tác vụ nếu token chết.")
         };
 
         var result = new List<JobInfoDto>();
@@ -219,6 +221,14 @@ public class BackgroundJobsController : ControllerBase
         if (typeName.Contains("CalendarSchedule", StringComparison.OrdinalIgnoreCase))
         {
             return ("calendar-extractor", "Trích xuất Lịch hẹn thông minh (UC03)");
+        }
+        if (typeName.Contains("DailyDigest", StringComparison.OrdinalIgnoreCase))
+        {
+            return ("daily-digest", "Báo cáo tổng kết hằng ngày");
+        }
+        if (typeName.Contains("GoogleTokenHealth", StringComparison.OrdinalIgnoreCase))
+        {
+            return ("google-token-health", "Kiểm tra Token Google hằng ngày");
         }
 
         return (typeName.ToLowerInvariant(), $"{typeName}.{job.Method?.Name ?? "Execute"}");
