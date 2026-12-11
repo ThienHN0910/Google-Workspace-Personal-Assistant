@@ -149,17 +149,19 @@ import SettingsJobsTab from '@/components/settings/SettingsJobsTab.vue';
 import SettingsAlertsTab from '@/components/settings/SettingsAlertsTab.vue';
 import SettingsAiTab from '@/components/settings/SettingsAiTab.vue';
 import SettingsStorageTab from '@/components/settings/SettingsStorageTab.vue';
+import { useTabRoute } from '@/composables/useTabRoute';
 
 const LoadingSpinner = defineAsyncComponent(() => import('@/components/common/LoadingSpinner.vue'));
 
-const activeTab = ref('jobs');
+type SettingsTab = 'jobs' | 'alerts' | 'ai' | 'storage';
+const activeTab = useTabRoute<SettingsTab>(['jobs', 'alerts', 'ai', 'storage'] as const, 'jobs');
 const loading = ref(false);
 const saving = ref(false);
 const savingCurrentSection = ref(false);
 
 const originalForm = ref<any>(null);
 const showUnsavedModal = ref(false);
-const pendingTargetTab = ref('');
+const pendingTargetTab = ref<SettingsTab | ''>('');
 
 export interface SettingsFormData {
   // Jobs
@@ -278,7 +280,7 @@ const isSectionDirty = (sectionKey: string): boolean => {
 
 const isCurrentTabDirty = computed(() => isSectionDirty(activeTab.value));
 
-const requestTabSwitch = (targetTab: string) => {
+const requestTabSwitch = (targetTab: SettingsTab) => {
   if (targetTab === activeTab.value) return;
   if (isSectionDirty(activeTab.value)) {
     pendingTargetTab.value = targetTab;

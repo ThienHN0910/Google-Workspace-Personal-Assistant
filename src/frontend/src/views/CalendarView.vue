@@ -133,10 +133,11 @@ import EventDetailModal from '@/components/calendar/EventDetailModal.vue';
 import EventEditModal from '@/components/calendar/EventEditModal.vue';
 import EventCreateModal from '@/components/calendar/EventCreateModal.vue';
 import { getWeekDays, getMonthGridDays } from '@/components/calendar/calendarConstants';
+import { useTabRoute } from '@/composables/useTabRoute';
 
 const googleError = ref<string | null>(null);
 
-const activeTab = ref<'calendar' | 'extracted'>('calendar');
+const activeTab = useTabRoute(['calendar', 'extracted'] as const, 'calendar');
 const viewMode = ref<'week' | 'month' | 'agenda'>('week');
 const currentDate = ref(new Date());
 

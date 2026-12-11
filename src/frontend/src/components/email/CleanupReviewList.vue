@@ -76,7 +76,7 @@
 
         <div v-if="review.status === 3" class="info-callout">
           <i class="pi pi-info-circle"></i>
-          <span>Email đã được chọn Giữ. Hãy lưu lại lý do nếu lần trước bị gián đoạn.</span>
+          <span>Email trước đó đã chọn Giữ nhưng chưa lưu phản hồi. Bạn có thể giữ lại hoặc đổi sang Chuyển vào Thùng rác với lý do mới.</span>
         </div>
 
         <!-- Preset Reason Suggestions -->
@@ -113,14 +113,13 @@
         <!-- Actions Footer -->
         <div class="review-actions">
           <button
-            v-if="review.status !== 3"
             type="button"
             class="btn-action btn-trash"
             :disabled="busyId === review.id || !reasons[review.id]?.trim()"
             @click="resolve(review, 0)"
           >
             <i class="pi" :class="busyId === review.id ? 'pi-spin pi-spinner' : 'pi-trash'"></i>
-            <span>Chuyển vào Thùng rác</span>
+            <span>{{ review.status === 3 ? 'Đổi sang Xóa (Thùng rác)' : 'Chuyển vào Thùng rác' }}</span>
           </button>
 
           <button
@@ -249,7 +248,7 @@ async function goTo(nextPage: number) {
 }
 
 async function resolve(review: CleanupReview, decision: 0 | 1) {
-  if ((review.status === 3 && decision !== 1) || (review.status === 1 && decision !== 0)) return;
+  if (review.status === 1 && decision !== 0) return;
   const reason = reasons.value[review.id]?.trim();
   if (!reason) return;
   busyId.value = review.id;

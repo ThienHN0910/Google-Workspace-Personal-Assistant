@@ -238,6 +238,7 @@ import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import { showToast } from '@/services/notification.service';
 import { sanitize } from '@/composables/useSanitize';
 import { formatDateTime as formatDate } from '@/utils/formatters';
+import { useTabRoute } from '@/composables/useTabRoute';
 
 // Lazy loading heavy components
 const CleanupReviewList = defineAsyncComponent(() => import('@/components/email/CleanupReviewList.vue'));
@@ -285,7 +286,7 @@ const showComposeModal = ref(false);
 const pendingDrafts = ref<any[]>([]);
 const loadingDrafts = ref(false);
 
-const activeTab = ref('inbox');
+const activeTab = useTabRoute(['inbox', 'reviews', 'drafts', 'rules', 'logs'] as const, 'inbox');
 const logsSubTab = ref<'actions' | 'summaries'>('actions');
 const emails = ref<any[]>([]);
 const cleanupLogs = ref<any[]>([]);

@@ -160,4 +160,22 @@ public class CleanupReviewCommandHandlerTests
         await act.Should().ThrowAsync<InvalidOperationException>();
         await _gmail.DidNotReceive().TrashEmailAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task KeptReviewCanSwitchToTrashAndUpdatesFeedback()
+    {
+        var review = new CleanupReview { Id = "r-kept", EmailId = "m-kept", Sender = "promo@example.com", Status = CleanupReviewStatus.Kept };
+        var existingFeedback = new CleanupFeedback { Id = "fb-1", ReviewId = "r-kept", EmailId = "m-kept", Decision = CleanupDecision.Keep, Reason = "Old keep" };
+        _store.GetByIdAsync("r-kept", Arg.Any<CancellationToken>()).Returns(review);
+        _store.TryClaimTrashAsync("r-kept", Arg.Any<CancellationToken>()).Returns(true);
+        _feedback.FindOneAsync(Arg.Any<System.Linq.Expressions.Expression<Func<CleanupFeedback, bool>>>(), Arg.Any<CancellationToken>())
+            .Returns(existingFeedback);
+        _store.CompleteAsync("r-kept", CleanupReviewStatus.Trashed, "Actually promo", Arg.Any<CancellationToken>()).Returns(review);
+
+        await Handler().HandleAsync(new ResolveCleanupReviewCommand("r-kept", CleanupDecision.Trash, "Actually promo"));
+
+        await _gmail.Received(1).TrashEmailAsync("m-kept", Arg.Any<CancellationToken>());
+        await _feedback.Received(1).UpdateAsync(Arg.Is<CleanupFeedback>(f =>
+            f.Decision == CleanupDecision.Trash && f.Reason == "Actually promo"), Arg.Any<CancellationToken>());
+    }
 }

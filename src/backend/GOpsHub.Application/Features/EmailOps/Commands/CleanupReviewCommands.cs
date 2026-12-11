@@ -45,12 +45,12 @@ public class ResolveCleanupReviewCommandHandler : ICommandHandler<ResolveCleanup
 
         if (command.Decision == CleanupDecision.Keep)
         {
-            if (review.Status == CleanupReviewStatus.Pending)
+            if (review.Status is CleanupReviewStatus.Pending or CleanupReviewStatus.Kept)
             {
                 if (!await _reviews.TryKeepAsync(review.Id, reason, ct))
                     throw new InvalidOperationException("Review was resolved concurrently.");
             }
-            else if (review.Status != CleanupReviewStatus.Kept)
+            else
                 throw new InvalidOperationException("Review has a different decision.");
 
             await EnsureFeedbackAsync(review, CleanupDecision.Keep, reason, command.Tags, ct);
@@ -61,8 +61,9 @@ public class ResolveCleanupReviewCommandHandler : ICommandHandler<ResolveCleanup
         if (review.Status == CleanupReviewStatus.Trashed)
             return review;
 
-        if (review.Status == CleanupReviewStatus.Pending)
+        if (review.Status is CleanupReviewStatus.Pending or CleanupReviewStatus.Kept)
         {
+            var previousStatus = review.Status;
             if (!await _reviews.TryClaimTrashAsync(review.Id, ct))
                 throw new InvalidOperationException("Review was claimed concurrently.");
 
@@ -72,13 +73,13 @@ public class ResolveCleanupReviewCommandHandler : ICommandHandler<ResolveCleanup
             }
             catch (GoogleAccountNotConnectedException)
             {
-                // Nothing happened in Gmail; release the claim so the owner can retry after reconnecting.
-                await _reviews.CompleteAsync(review.Id, CleanupReviewStatus.Pending, reason, ct);
+                // Nothing happened in Gmail; release the claim back to previous status so the owner can retry.
+                await _reviews.CompleteAsync(review.Id, previousStatus, reason, ct);
                 throw;
             }
             catch (Exception ex)
             {
-                var gmailMessage = await GetEmailOrReleaseAsync(review, reason, ct);
+                var gmailMessage = await GetEmailOrReleaseAsync(review, previousStatus, reason, ct);
                 if (gmailMessage == null)
                 {
                     // The email was already deleted outside the app: the owner's intent is fulfilled.
@@ -86,7 +87,7 @@ public class ResolveCleanupReviewCommandHandler : ICommandHandler<ResolveCleanup
                 }
                 else if (!gmailMessage.Labels.Contains("TRASH"))
                 {
-                    await _reviews.CompleteAsync(review.Id, CleanupReviewStatus.Pending, reason, ct);
+                    await _reviews.CompleteAsync(review.Id, previousStatus, reason, ct);
                     _logger.LogWarning(ex, "Could not confirm Trash for cleanup review {ReviewId}", review.Id);
                     throw;
                 }
@@ -99,7 +100,7 @@ public class ResolveCleanupReviewCommandHandler : ICommandHandler<ResolveCleanup
             if (!await _reviews.TryClaimRecoveryAsync(review.Id, DateTime.UtcNow.AddMinutes(-1), ct))
                 throw new InvalidOperationException("Trash recovery was claimed concurrently.");
 
-            var gmailMessage = await GetEmailOrReleaseAsync(review, reason, ct);
+            var gmailMessage = await GetEmailOrReleaseAsync(review, CleanupReviewStatus.Pending, reason, ct);
             // null = already deleted outside the app, which also fulfils the Trash decision.
             if (gmailMessage != null && !gmailMessage.Labels.Contains("TRASH"))
                 await _gmail.TrashEmailAsync(review.EmailId, ct);
@@ -125,7 +126,7 @@ public class ResolveCleanupReviewCommandHandler : ICommandHandler<ResolveCleanup
     /// Reads the email's current Gmail state (null = no longer exists). If Google is not connected,
     /// the review is released back to Pending so it never stays stuck in ProcessingTrash.
     /// </summary>
-    private async Task<EmailMessage?> GetEmailOrReleaseAsync(CleanupReview review, string reason, CancellationToken ct)
+    private async Task<EmailMessage?> GetEmailOrReleaseAsync(CleanupReview review, CleanupReviewStatus fallbackStatus, string reason, CancellationToken ct)
     {
         try
         {
@@ -133,7 +134,7 @@ public class ResolveCleanupReviewCommandHandler : ICommandHandler<ResolveCleanup
         }
         catch (GoogleAccountNotConnectedException)
         {
-            await _reviews.CompleteAsync(review.Id, CleanupReviewStatus.Pending, reason, ct);
+            await _reviews.CompleteAsync(review.Id, fallbackStatus, reason, ct);
             throw;
         }
     }
@@ -142,7 +143,18 @@ public class ResolveCleanupReviewCommandHandler : ICommandHandler<ResolveCleanup
         List<string>? tags, CancellationToken ct)
     {
         var existing = await _feedback.FindOneAsync(x => x.ReviewId == review.Id, ct);
-        if (existing != null) return existing;
+        if (existing != null)
+        {
+            if (existing.Decision != decision || !string.Equals(existing.Reason, reason, StringComparison.Ordinal))
+            {
+                existing.Decision = decision;
+                existing.Reason = reason;
+                if (tags != null) existing.Tags = tags;
+                existing.UpdatedAt = DateTime.UtcNow;
+                await _feedback.UpdateAsync(existing, ct);
+            }
+            return existing;
+        }
         var senderDomain = SubmitCleanupFeedbackCommandHandler.ExtractDomain(review.Sender);
         return await _feedback.CreateAsync(new CleanupFeedback
         {

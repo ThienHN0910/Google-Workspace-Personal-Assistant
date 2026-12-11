@@ -312,6 +312,7 @@ import { ref, computed, onMounted } from 'vue';
 import api from '@/services/api.service';
 import { showToast } from '@/services/notification.service';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
+import { useTabRoute } from '@/composables/useTabRoute';
 
 interface JobInfo {
   id: string;
@@ -334,7 +335,7 @@ interface JobExecutionHistory {
   exceptionDetails?: string;
 }
 
-const activeTab = ref<'upcoming' | 'history'>('upcoming');
+const activeTab = useTabRoute(['upcoming', 'history'] as const, 'upcoming');
 const jobs = ref<JobInfo[]>([]);
 const history = ref<JobExecutionHistory[]>([]);
 const loadingJobs = ref(false);

@@ -9,6 +9,7 @@ Allow: /public/
 Allow: /public/calendar
 Allow: /privacy
 Allow: /terms
+Allow: /llms.txt
 Allow: /favicon.svg
 Allow: /sitemap.xml
 

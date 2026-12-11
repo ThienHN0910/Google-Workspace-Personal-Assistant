@@ -83,7 +83,14 @@
 
       <div class="user-profile" v-if="authStore.user">
         <div class="avatar-wrapper">
-          <img :src="authStore.user.avatarUrl || 'https://via.placeholder.com/40'" class="avatar" alt="Avatar" />
+          <img
+            v-if="authStore.user.avatarUrl && !avatarFailed"
+            :src="authStore.user.avatarUrl"
+            class="avatar"
+            alt="Avatar"
+            @error="avatarFailed = true"
+          />
+          <span v-else class="avatar avatar-fallback" aria-hidden="true">{{ userInitial }}</span>
           <span class="user-status-dot"></span>
         </div>
         <div class="user-info">
@@ -112,10 +119,19 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useAuthStore } from '@/stores/auth.store';
 import { useRouter } from 'vue-router';
 import api from '@/services/api.service';
+
+const authStore = useAuthStore();
+const router = useRouter();
+const isDrawerOpen = ref(false);
+const avatarFailed = ref(false);
+const userInitial = computed(() => {
+  const src = authStore.user?.displayName || authStore.user?.email || 'G';
+  return src.trim().charAt(0).toUpperCase();
+});
 
 // Google refresh token dead (revoked / 7-day Testing expiry): jobs are paused until the admin signs in again.
 const googleReauth = ref(false);
@@ -144,10 +160,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (googleStatusTimer) clearInterval(googleStatusTimer);
 });
-
-const authStore = useAuthStore();
-const router = useRouter();
-const isDrawerOpen = ref(false);
 
 const toggleDrawer = () => {
   isDrawerOpen.value = !isDrawerOpen.value;
@@ -465,6 +477,16 @@ const handleLogout = () => {
       border-radius: 50%;
       border: 1px solid rgba(99, 102, 241, 0.4);
       object-fit: cover;
+    }
+
+    .avatar-fallback {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(6, 182, 212, 0.25));
+      color: #e0e7ff;
+      font-weight: 700;
+      font-size: 0.9rem;
     }
 
     .user-status-dot {
