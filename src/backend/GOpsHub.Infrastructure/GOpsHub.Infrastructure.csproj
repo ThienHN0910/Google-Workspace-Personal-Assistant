@@ -20,20 +20,19 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="MongoDB.Driver" Version="2.24.0" />
-    <PackageReference Include="SharpCompress" Version="0.48.0" />
-    <PackageReference Include="Snappier" Version="1.3.3" />
-    <PackageReference Include="Google.Apis.Auth" Version="1.68.0" />
-    <PackageReference Include="Google.Apis.Gmail.v1" Version="1.68.0.3427" />
-    <PackageReference Include="Google.Apis.Calendar.v3" Version="1.68.0.3536" />
-    <PackageReference Include="Google.Apis.Drive.v3" Version="1.68.0.3508" />
-    <PackageReference Include="Google.Apis.Sheets.v4" Version="1.68.0.3525" />
-    <PackageReference Include="Google.Apis.Tasks.v1" Version="1.68.0.3657" />
-    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.1.2" />
-    <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.1.2" />
-    <PackageReference Include="Hangfire.Core" Version="1.8.14" />
-    <PackageReference Include="Hangfire.AspNetCore" Version="1.8.14" />
-    <PackageReference Include="Hangfire.Mongo" Version="1.10.5" />
+    <PackageReference Include="MongoDB.Driver" Version="3.14.1" />
+    <PackageReference Include="Google.Apis.Auth" Version="1.79.0" />
+    <PackageReference Include="Google.Apis.Gmail.v1" Version="1.79.0.4352" />
+    <PackageReference Include="Google.Apis.Calendar.v3" Version="1.78.0.4320" />
+    <PackageReference Include="Google.Apis.Drive.v3" Version="1.79.0.4344" />
+    <PackageReference Include="Google.Apis.Sheets.v4" Version="1.79.0.4353" />
+    <PackageReference Include="Google.Apis.Tasks.v1" Version="1.79.0.4352" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
+    <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.25.0" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="Hangfire.Core" Version="1.8.25" />
+    <PackageReference Include="Hangfire.AspNetCore" Version="1.8.25" />
+    <PackageReference Include="Hangfire.Mongo" Version="1.17.2" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="8.0.0" />
   </ItemGroup>
 
