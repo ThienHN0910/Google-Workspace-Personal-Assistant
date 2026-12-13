@@ -10,27 +10,27 @@
 
       <div class="settings-grid">
         <div class="setting-item">
-          <label>
+          <label for="settings-finance-folder-id">
             <span>Google Drive Folder ID</span>
             <span class="field-hint">Thư mục Drive chứa các bảng tính báo cáo thu chi</span>
           </label>
-          <input type="text" v-model="form.financeFolderId" placeholder="VD: 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms" />
+          <input id="settings-finance-folder-id" name="financeFolderId" type="text" v-model="form.financeFolderId" placeholder="VD: 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms" />
         </div>
 
         <div class="setting-item">
-          <label>
+          <label for="settings-finance-filename-pattern">
             <span>Mẫu đặt tên file Google Sheets</span>
             <span class="field-hint">Sử dụng placeholder {yyyy_MM} để tự động sinh theo tháng</span>
           </label>
-          <input type="text" v-model="form.financeFileNamePattern" placeholder="BaoCaoTaiChinh_{yyyy_MM}" />
+          <input id="settings-finance-filename-pattern" name="financeFileNamePattern" type="text" v-model="form.financeFileNamePattern" placeholder="BaoCaoTaiChinh_{yyyy_MM}" />
         </div>
 
         <div class="setting-item full-width">
-          <label>
+          <label for="settings-finance-spreadsheet-id">
             <span>Google Spreadsheet ID Cố định (Tùy chọn)</span>
             <span class="field-hint">Nếu muốn dùng chung 1 file Sheet duy nhất thay vì tạo mới theo tháng</span>
           </label>
-          <input type="text" v-model="form.financeSpreadsheetId" placeholder="Để trống để tự động tạo file mới theo tháng" />
+          <input id="settings-finance-spreadsheet-id" name="financeSpreadsheetId" type="text" v-model="form.financeSpreadsheetId" placeholder="Để trống để tự động tạo file mới theo tháng" />
         </div>
       </div>
     </div>
@@ -45,12 +45,15 @@
 
       <div class="whitelist-input-group">
         <input
+          id="settings-new-whitelist-domain"
+          name="newWhitelistDomain"
           type="text"
+          aria-label="Tên miền Email an toàn mới"
           v-model="newWhitelistDomain"
           placeholder="VD: google.com, fpt.edu.vn, company.com..."
           @keyup.enter="addWhitelistDomain"
         />
-        <button class="btn-add-domain" @click="addWhitelistDomain" :disabled="!newWhitelistDomain.trim()">
+        <button type="button" class="btn-add-domain" @click="addWhitelistDomain" :disabled="!newWhitelistDomain.trim()">
           <i class="pi pi-plus"></i> Thêm Domain
         </button>
       </div>

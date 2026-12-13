@@ -1,10 +1,10 @@
 <template>
-  <div class="tab-panel">
+  <form class="tab-panel" @submit.prevent="emit('save')">
     <div class="card-box">
       <div class="box-header">
         <h3><i class="pi pi-send"></i> Kênh Telegram Bot</h3>
-        <label class="switch-toggle">
-          <input type="checkbox" v-model="form.enableTelegram" />
+        <label class="switch-toggle" for="settings-enable-telegram">
+          <input id="settings-enable-telegram" name="enableTelegram" type="checkbox" v-model="form.enableTelegram" aria-label="Bật kênh Telegram Bot" />
           <span class="slider"></span>
         </label>
       </div>
@@ -14,23 +14,24 @@
 
       <div class="settings-grid" :class="{ 'disabled-section': !form.enableTelegram }">
         <div class="setting-item">
-          <label>
+          <label for="settings-telegram-bot-token">
             <span>Telegram Bot Token</span>
             <span class="field-hint">Token do @BotFather cấp (e.g. 871026...:AAH...)</span>
           </label>
-          <input type="password" v-model="form.telegramBotToken" placeholder="Nhập Telegram Bot Token..." />
+          <input id="settings-telegram-bot-token" name="telegramBotToken" type="password" autocomplete="off" v-model="form.telegramBotToken" placeholder="Nhập Telegram Bot Token..." />
         </div>
 
         <div class="setting-item">
-          <label>
+          <label for="settings-telegram-chat-id">
             <span>Telegram Chat ID</span>
             <span class="field-hint">ID chat của bạn hoặc ID nhóm (e.g. 5772252848)</span>
           </label>
-          <input type="text" v-model="form.telegramChatId" placeholder="Nhập Telegram Chat ID..." />
+          <input id="settings-telegram-chat-id" name="telegramChatId" type="text" v-model="form.telegramChatId" placeholder="Nhập Telegram Chat ID..." />
         </div>
 
         <div class="setting-item full-width test-row">
           <button
+            type="button"
             class="btn-test"
             @click="testTelegram"
             :disabled="testingTelegram || !form.telegramBotToken || !form.telegramChatId"
@@ -46,8 +47,8 @@
     <div class="card-box mt-3">
       <div class="box-header">
         <h3><i class="pi pi-discord"></i> Kênh Discord Webhook</h3>
-        <label class="switch-toggle">
-          <input type="checkbox" v-model="form.enableDiscord" />
+        <label class="switch-toggle" for="settings-enable-discord">
+          <input id="settings-enable-discord" name="enableDiscord" type="checkbox" v-model="form.enableDiscord" aria-label="Bật kênh Discord Webhook" />
           <span class="slider"></span>
         </label>
       </div>
@@ -57,11 +58,11 @@
 
       <div class="settings-grid" :class="{ 'disabled-section': !form.enableDiscord }">
         <div class="setting-item full-width">
-          <label>
+          <label for="settings-discord-webhook-url">
             <span>Discord Webhook URL</span>
             <span class="field-hint">Đường link webhook được tạo từ Channel Settings trong Discord</span>
           </label>
-          <input type="text" v-model="form.discordWebhookUrl" placeholder="https://discord.com/api/webhooks/..." />
+          <input id="settings-discord-webhook-url" name="discordWebhookUrl" type="text" v-model="form.discordWebhookUrl" placeholder="https://discord.com/api/webhooks/..." />
         </div>
       </div>
     </div>
@@ -69,8 +70,8 @@
     <div class="card-box mt-3">
       <div class="box-header">
         <h3><i class="pi pi-calendar-clock"></i> Báo cáo tổng kết hằng ngày</h3>
-        <label class="switch-toggle">
-          <input type="checkbox" v-model="form.dailyDigestEnabled" />
+        <label class="switch-toggle" for="settings-daily-digest-enabled">
+          <input id="settings-daily-digest-enabled" name="dailyDigestEnabled" type="checkbox" v-model="form.dailyDigestEnabled" aria-label="Bật báo cáo tổng kết hằng ngày" />
           <span class="slider"></span>
         </label>
       </div>
@@ -80,11 +81,11 @@
       </p>
       <div class="settings-grid" :class="{ 'disabled-section': !form.dailyDigestEnabled }">
         <div class="setting-item">
-          <label>
+          <label for="settings-daily-digest-time">
             <span>Giờ gửi báo cáo</span>
             <span class="field-hint">Giờ Việt Nam (mặc định 19:00)</span>
           </label>
-          <input type="time" v-model="form.dailyDigestTime" />
+          <input id="settings-daily-digest-time" name="dailyDigestTime" type="time" v-model="form.dailyDigestTime" />
         </div>
       </div>
     </div>
@@ -94,15 +95,15 @@
         <i class="pi pi-exclamation-circle"></i> Kênh thông báo có thay đổi chưa lưu.
       </span>
       <button
+        type="submit"
         class="btn-save-section-bottom"
-        @click="emit('save')"
         :disabled="savingCurrentSection || !isDirty"
       >
         <i class="pi" :class="savingCurrentSection ? 'pi-spin pi-spinner' : 'pi-save'"></i>
         {{ savingCurrentSection ? 'Đang lưu...' : 'Lưu cấu hình Kênh Thông báo' }}
       </button>
     </div>
-  </div>
+  </form>
 </template>
 
 <script setup lang="ts">

@@ -16,8 +16,10 @@
       </div>
     </div>
 
-    <div v-if="loading && jobs.length === 0" class="panel-loading">
-      <i class="pi pi-spin pi-spinner"></i> Đang tải thông tin tác vụ chạy ngầm...
+    <LoadingSpinner v-if="loading && jobs.length === 0" text="Đang tải thông tin tác vụ chạy ngầm..." />
+
+    <div v-else-if="jobs.length === 0" class="panel-loading">
+      <i class="pi pi-server"></i> Chưa có tác vụ định kỳ nào được đăng ký.
     </div>
 
     <div v-else class="jobs-grid">
@@ -64,10 +66,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, defineAsyncComponent } from 'vue';
 import api from '@/services/api.service';
 import { showToast } from '@/services/notification.service';
 import { formatDateTime as formatDate } from '@/utils/formatters';
+import { getJobIcon, getJobColor } from '@/utils/jobMeta';
+
+const LoadingSpinner = defineAsyncComponent(() => import('@/components/common/LoadingSpinner.vue'));
 
 interface JobInfo {
   id: string;
@@ -124,32 +129,6 @@ const triggerJob = async (jobId: string) => {
     });
   } finally {
     triggeringId.value = null;
-  }
-};
-
-const getJobIcon = (id: string) => {
-  switch (id) {
-    case 'drive-guard-audit': return 'pi pi-shield';
-    case 'email-cleanup': return 'pi pi-inbox';
-    case 'bank-telemetry': return 'pi pi-wallet';
-    case 'calendar-extractor': return 'pi pi-calendar';
-    case 'daily-digest': return 'pi pi-chart-bar';
-    case 'google-token-health': return 'pi pi-key';
-    case 'db-maintenance': return 'pi pi-database';
-    default: return 'pi pi-cog';
-  }
-};
-
-const getJobColor = (id: string) => {
-  switch (id) {
-    case 'drive-guard-audit': return 'color-red';
-    case 'email-cleanup': return 'color-indigo';
-    case 'bank-telemetry': return 'color-emerald';
-    case 'calendar-extractor': return 'color-amber';
-    case 'daily-digest': return 'color-indigo';
-    case 'google-token-health': return 'color-emerald';
-    case 'db-maintenance': return 'color-blue';
-    default: return 'color-blue';
   }
 };
 

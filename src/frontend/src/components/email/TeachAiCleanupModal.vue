@@ -32,9 +32,9 @@
 
       <div class="modal-body">
         <div class="tags-group">
-          <label class="section-title">
+          <span class="section-title">
             <i class="pi pi-tags"></i> Gợi ý lý do (tùy chọn):
-          </label>
+          </span>
           <div class="preset-tags">
             <button
               v-for="tag in presetTags"
@@ -51,10 +51,12 @@
         </div>
 
         <div class="reason-group">
-          <label class="section-title">
+          <label for="teach-cleanup-reason" class="section-title">
             <i class="pi pi-comment"></i> Lý do nên chuyển vào Thùng rác:
           </label>
           <textarea
+            id="teach-cleanup-reason"
+            name="customReason"
             v-model="customReason"
             rows="3"
             placeholder="Ví dụ: Tài khoản dịch vụ này không còn dùng, quảng cáo quá nhiều lần..."

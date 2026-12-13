@@ -22,8 +22,8 @@
         <div class="section-header">
           <h2>📂 Cấu hình Thư mục & Hệ thống</h2>
           <div class="config-interval">
-            <label>Chu kỳ quét (phút):</label>
-            <input type="number" v-model.number="intervalMinutes" min="1" max="1440" />
+            <label for="driveguard-interval-minutes">Chu kỳ quét (phút):</label>
+            <input id="driveguard-interval-minutes" name="intervalMinutes" type="number" v-model.number="intervalMinutes" min="1" max="1440" />
             <button class="btn-small" @click="updateInterval" :disabled="updatingInterval">
               {{ updatingInterval ? 'Đang lưu...' : 'Áp dụng' }}
             </button>
@@ -35,8 +35,8 @@
         </div>
         
         <form @submit.prevent="addFolder" class="add-folder-form">
-          <input v-model="newFolder.folderName" placeholder="Tên gợi nhớ (VD: Tài liệu mật)" required />
-          <input v-model="newFolder.googleFolderId" placeholder="Google Folder ID" required />
+          <input id="driveguard-folder-name" name="folderName" aria-label="Tên gợi nhớ thư mục" v-model="newFolder.folderName" placeholder="Tên gợi nhớ (VD: Tài liệu mật)" required />
+          <input id="driveguard-folder-id" name="googleFolderId" aria-label="Google Folder ID" v-model="newFolder.googleFolderId" placeholder="Google Folder ID" required />
           <button type="submit" class="btn-submit" :disabled="addingFolder">
             <i class="pi pi-plus"></i> {{ addingFolder ? 'Đang thêm...' : 'Thêm thư mục' }}
           </button>
@@ -59,6 +59,7 @@
             </div>
           </div>
         </div>
+        <InfiniteScrollObserver :loading="loadingAlerts" :has-more="hasMoreAlerts" @load-more="loadMoreAlerts" />
       </div>
 
       <!-- Section 1.5: Deep Folder Explorer -->
@@ -78,6 +79,9 @@
             <div class="search-box">
               <i class="pi pi-search"></i>
               <input
+                id="driveguard-explorer-search"
+                name="folderSearchQuery"
+                aria-label="Lọc tên file, thư mục"
                 v-model="folderSearchQuery"
                 type="text"
                 placeholder="Lọc tên file, thư mục..."
@@ -237,6 +241,7 @@
             </div>
           </div>
         </div>
+        <InfiniteScrollObserver :loading="loadingAlerts" :has-more="hasMoreAlerts" @load-more="loadMoreAlerts" />
       </div>
 
       <!-- Section 2: Drive Audit Logs (UC05) -->
@@ -456,16 +461,39 @@ const fetchData = async () => {
       folders.value = resFolders.data;
     }
 
-    const resAlerts: any = await api.get('/driveguard/alerts');
-    if (resAlerts.success && resAlerts.data) {
-      alerts.value = resAlerts.data.items;
-    }
-
-    await fetchLogs(1);
+    await Promise.all([fetchAlerts(1), fetchLogs(1)]);
   } catch (e) {
     console.error('Failed to load drive guard data', e);
+    showToast({ severity: 'error', summary: 'Lỗi tải dữ liệu', detail: 'Không thể tải dữ liệu Drive Guard.' });
   } finally {
     loading.value = false;
+  }
+};
+
+const pageAlerts = ref(1);
+const hasMoreAlerts = ref(false);
+const loadingAlerts = ref(false);
+
+const fetchAlerts = async (page = 1) => {
+  loadingAlerts.value = true;
+  try {
+    const resAlerts: any = await api.get(`/driveguard/alerts?page=${page}&pageSize=10`);
+    if (resAlerts.success && resAlerts.data) {
+      const items = resAlerts.data.items || [];
+      alerts.value = page === 1 ? items : [...alerts.value, ...items];
+      hasMoreAlerts.value = page < (resAlerts.data.totalPages || 1);
+      pageAlerts.value = page;
+    }
+  } catch (e) {
+    console.error('Failed to load drive security alerts:', e);
+  } finally {
+    loadingAlerts.value = false;
+  }
+};
+
+const loadMoreAlerts = () => {
+  if (!loadingAlerts.value && hasMoreAlerts.value) {
+    fetchAlerts(pageAlerts.value + 1);
   }
 };
 

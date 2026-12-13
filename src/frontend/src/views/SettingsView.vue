@@ -145,13 +145,13 @@
 import { ref, computed, onMounted, defineAsyncComponent } from 'vue';
 import api from '@/services/api.service';
 import { showToast } from '@/services/notification.service';
-import SettingsJobsTab from '@/components/settings/SettingsJobsTab.vue';
-import SettingsAlertsTab from '@/components/settings/SettingsAlertsTab.vue';
-import SettingsAiTab from '@/components/settings/SettingsAiTab.vue';
-import SettingsStorageTab from '@/components/settings/SettingsStorageTab.vue';
 import { useTabRoute } from '@/composables/useTabRoute';
 
 const LoadingSpinner = defineAsyncComponent(() => import('@/components/common/LoadingSpinner.vue'));
+const SettingsJobsTab = defineAsyncComponent(() => import('@/components/settings/SettingsJobsTab.vue'));
+const SettingsAlertsTab = defineAsyncComponent(() => import('@/components/settings/SettingsAlertsTab.vue'));
+const SettingsAiTab = defineAsyncComponent(() => import('@/components/settings/SettingsAiTab.vue'));
+const SettingsStorageTab = defineAsyncComponent(() => import('@/components/settings/SettingsStorageTab.vue'));
 
 type SettingsTab = 'jobs' | 'alerts' | 'ai' | 'storage';
 const activeTab = useTabRoute<SettingsTab>(['jobs', 'alerts', 'ai', 'storage'] as const, 'jobs', '/settings');

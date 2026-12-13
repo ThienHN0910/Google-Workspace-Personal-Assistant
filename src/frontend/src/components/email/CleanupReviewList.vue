@@ -27,10 +27,7 @@
     </div>
 
     <!-- Loading State -->
-    <div v-if="loading && !reviews.length" class="loading-state">
-      <i class="pi pi-spin pi-spinner" style="font-size: 2rem; color: #38bdf8;"></i>
-      <p>Đang tải email chờ duyệt...</p>
-    </div>
+    <LoadingSpinner v-if="loading && !reviews.length" text="Đang tải email chờ duyệt..." />
 
     <!-- Empty State -->
     <div v-else-if="!reviews.length" class="empty-state">
@@ -102,6 +99,7 @@
           </label>
           <textarea
             :id="`reason-${review.id}`"
+            :name="`reason-${review.id}`"
             v-model="reasons[review.id]"
             rows="2"
             class="reason-textarea"

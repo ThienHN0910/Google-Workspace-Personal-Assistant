@@ -17,7 +17,7 @@
           <i class="pi pi-cog"></i> Cấu hình Drive & Sheets
         </button>
         <div class="sync-controls">
-          <select v-model="selectedBank" class="bank-select" :disabled="syncState.isSyncing">
+          <select id="finance-bank-select" name="selectedBank" aria-label="Chọn ngân hàng đồng bộ" v-model="selectedBank" class="bank-select" :disabled="syncState.isSyncing">
             <option v-for="opt in bankOptions" :key="opt.value" :value="opt.value">
               {{ opt.label }}
             </option>
@@ -33,8 +33,8 @@
     <!-- Custom Bank Input Bar -->
     <div v-if="selectedBank === 'CUSTOM'" class="custom-bank-bar cyber-card">
       <div class="custom-bank-inputs">
-        <input v-model="customDomain" placeholder="Domain gửi thư (vd: custombank.com.vn)..." />
-        <input v-model="customBankName" placeholder="Tên ngân hàng (vd: MyBank)..." />
+        <input id="finance-custom-domain" name="customDomain" aria-label="Domain gửi thư ngân hàng" v-model="customDomain" placeholder="Domain gửi thư (vd: custombank.com.vn)..." />
+        <input id="finance-custom-bank-name" name="customBankName" aria-label="Tên ngân hàng" v-model="customBankName" placeholder="Tên ngân hàng (vd: MyBank)..." />
       </div>
       <span class="field-hint">Hệ thống sẽ lọc các thư chưa đọc từ domain này và nhờ AI phân tích giao dịch.</span>
     </div>
@@ -53,8 +53,10 @@
 
       <div class="config-grid">
         <div class="form-group">
-          <label>📁 Thư mục Google Drive (Folder ID):</label>
+          <label for="finance-folder-id">📁 Thư mục Google Drive (Folder ID):</label>
           <input
+            id="finance-folder-id"
+            name="financeFolderId"
             v-model="config.folderId"
             type="text"
             placeholder="Ví dụ: 1a2b3c4d5e6f7g8h9i... (Mã folder trên URL Drive)"
@@ -63,8 +65,10 @@
         </div>
 
         <div class="form-group">
-          <label>📝 Mẫu tên file (FileName Pattern):</label>
+          <label for="finance-filename-pattern">📝 Mẫu tên file (FileName Pattern):</label>
           <input
+            id="finance-filename-pattern"
+            name="financeFileNamePattern"
             v-model="config.fileNamePattern"
             type="text"
             placeholder="BaoCaoTaiChinh_{yyyy_MM}"
@@ -73,8 +77,10 @@
         </div>
 
         <div class="form-group">
-          <label>📊 Mã File Google Sheet cố định (Tùy chọn):</label>
+          <label for="finance-spreadsheet-id">📊 Mã File Google Sheet cố định (Tùy chọn):</label>
           <input
+            id="finance-spreadsheet-id"
+            name="financeSpreadsheetId"
             v-model="config.spreadsheetId"
             type="text"
             placeholder="Ví dụ: 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
@@ -138,6 +144,11 @@
     </div>
 
     <LoadingSpinner v-if="loading && transactions.length === 0" text="Đang tải giao dịch..." />
+
+    <div v-else-if="transactions.length === 0" class="cyber-card empty-transactions">
+      <i class="pi pi-wallet"></i>
+      <p>Chưa có giao dịch ngân hàng nào được ghi nhận.</p>
+    </div>
 
     <!-- Transactions Cyber Table -->
     <div v-else class="transaction-table cyber-card">
@@ -384,6 +395,7 @@ const fetchTransactions = async (pageIndex = 1) => {
     }
   } catch (e) {
     console.error('Failed to fetch transactions:', e);
+    showToast({ severity: 'error', summary: 'Lỗi tải giao dịch', detail: 'Không thể tải danh sách biến động số dư.' });
   } finally {
     loading.value = false;
   }
@@ -1072,6 +1084,28 @@ onMounted(() => {
     .custom-bank-inputs {
       flex-direction: column;
     }
+  }
+}
+
+.empty-transactions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 3rem 1.5rem;
+  color: #94a3b8;
+  text-align: center;
+
+  i {
+    font-size: 2.25rem;
+    color: #10b981;
+    opacity: 0.8;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.95rem;
   }
 }
 </style>

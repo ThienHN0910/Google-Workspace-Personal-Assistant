@@ -9,7 +9,6 @@
         <div class="title-text">
           <div class="title-row">
             <h1>Lịch Làm Việc & Thời Gian Biểu</h1>
-            <span class="version-tag">Public Portal</span>
           </div>
           <p class="subtitle">Đồng bộ trực tiếp từ Google Calendar — Khung giờ Bận / Rảnh khả dụng</p>
         </div>
@@ -60,10 +59,7 @@
     </div>
 
     <!-- Loading State -->
-    <div v-if="loading" class="loading-container">
-      <i class="pi pi-spin pi-spinner"></i>
-      <span>Đang đồng bộ dữ liệu Google Calendar...</span>
-    </div>
+    <LoadingSpinner v-if="loading" text="Đang đồng bộ dữ liệu Google Calendar..." />
 
     <!-- Calendar Content Views -->
     <div v-else class="calendar-viewport">
@@ -189,51 +185,54 @@
     </div>
 
     <!-- Event Detail Popup Modal -->
-    <div v-if="selectedEvent" class="modal-overlay" @click.self="selectedEvent = null">
-      <div class="modal-card">
-        <div class="modal-header">
-          <div class="event-type-badge" :class="selectedEvent.isPublic ? 'public' : 'busy'">
-            <i :class="selectedEvent.isPublic ? 'pi pi-calendar' : 'pi pi-lock'"></i>
-            <span>{{ selectedEvent.isPublic ? 'Sự kiện công khai' : 'Khung giờ bận (Riêng tư)' }}</span>
-          </div>
-          <button class="close-btn" @click="selectedEvent = null">
-            <i class="pi pi-times"></i>
-          </button>
-        </div>
-        <h3 class="modal-title">{{ selectedEvent.title }}</h3>
-        
-        <div class="modal-info-list">
-          <div class="info-item">
-            <i class="pi pi-clock"></i>
-            <div>
-              <strong>Thời gian:</strong>
-              <p>{{ formatFullDateTime(selectedEvent.start) }} — {{ selectedEvent.end ? formatFullDateTime(selectedEvent.end) : '?' }}</p>
+    <Teleport to="body">
+      <div v-if="selectedEvent" class="modal-overlay" @click.self="selectedEvent = null">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div class="event-type-badge" :class="selectedEvent.isPublic ? 'public' : 'busy'">
+              <i :class="selectedEvent.isPublic ? 'pi pi-calendar' : 'pi pi-lock'"></i>
+              <span>{{ selectedEvent.isPublic ? 'Sự kiện công khai' : 'Khung giờ bận (Riêng tư)' }}</span>
             </div>
+            <button class="close-btn" @click="selectedEvent = null">
+              <i class="pi pi-times"></i>
+            </button>
           </div>
-          <div v-if="selectedEvent.location" class="info-item">
-            <i class="pi pi-map-marker"></i>
-            <div>
-              <strong>Địa điểm:</strong>
-              <p>{{ selectedEvent.location }}</p>
+          <h3 class="modal-title">{{ selectedEvent.title }}</h3>
+          
+          <div class="modal-info-list">
+            <div class="info-item">
+              <i class="pi pi-clock"></i>
+              <div>
+                <strong>Thời gian:</strong>
+                <p>{{ formatFullDateTime(selectedEvent.start) }} — {{ selectedEvent.end ? formatFullDateTime(selectedEvent.end) : '?' }}</p>
+              </div>
             </div>
-          </div>
-          <div class="info-item">
-            <i class="pi pi-shield"></i>
-            <div>
-              <strong>Chế độ bảo mật:</strong>
-              <p v-if="selectedEvent.isPublic">Nội dung sự kiện được hiển thị công khai.</p>
-              <p v-else>Tiêu đề chi tiết đã ẩn để giữ riêng tư cho chủ sở hữu lịch.</p>
+            <div v-if="selectedEvent.location" class="info-item">
+              <i class="pi pi-map-marker"></i>
+              <div>
+                <strong>Địa điểm:</strong>
+                <p>{{ selectedEvent.location }}</p>
+              </div>
+            </div>
+            <div class="info-item">
+              <i class="pi pi-shield"></i>
+              <div>
+                <strong>Chế độ bảo mật:</strong>
+                <p v-if="selectedEvent.isPublic">Nội dung sự kiện được hiển thị công khai.</p>
+                <p v-else>Tiêu đề chi tiết đã ẩn để giữ riêng tư cho chủ sở hữu lịch.</p>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import api from '@/services/api.service';
+import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 
 const isBusy = ref(false);
 const events = ref<any[]>([]);

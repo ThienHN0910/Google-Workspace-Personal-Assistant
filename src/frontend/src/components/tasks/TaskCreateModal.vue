@@ -4,30 +4,30 @@
       <h3>Tạo Task mới</h3>
       <form @submit.prevent="handleSubmit">
         <div class="form-group">
-          <label>Danh sách công việc</label>
-          <select v-model="newTask.taskListId" class="form-select">
+          <label for="task-create-list">Danh sách công việc</label>
+          <select id="task-create-list" name="taskListId" v-model="newTask.taskListId" class="form-select">
             <option v-for="l in taskLists" :key="l.id" :value="l.id">{{ l.title }}</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label>Tiêu đề <span class="required">*</span></label>
-          <input v-model="newTask.title" required placeholder="Nhập tiêu đề công việc..." autofocus />
+          <label for="task-create-title">Tiêu đề <span class="required">*</span></label>
+          <input id="task-create-title" name="title" v-model="newTask.title" required placeholder="Nhập tiêu đề công việc..." autofocus />
         </div>
         
         <div class="form-group">
-          <label>Ghi chú</label>
-          <textarea v-model="newTask.notes" rows="3" placeholder="Chi tiết..."></textarea>
+          <label for="task-create-notes">Ghi chú</label>
+          <textarea id="task-create-notes" name="notes" v-model="newTask.notes" rows="3" placeholder="Chi tiết..."></textarea>
         </div>
 
         <div class="form-group">
-          <label>Hạn chót</label>
-          <input type="datetime-local" v-model="newTask.due" />
+          <label for="task-create-due">Hạn chót</label>
+          <input id="task-create-due" name="due" type="datetime-local" v-model="newTask.due" />
         </div>
 
         <div class="form-group" v-if="activeTasks.length > 0">
-          <label>Thuộc task cha (Subtask của)</label>
-          <select v-model="newTask.parentTaskId" class="form-select">
+          <label for="task-create-parent">Thuộc task cha (Subtask của)</label>
+          <select id="task-create-parent" name="parentTaskId" v-model="newTask.parentTaskId" class="form-select">
             <option value="">-- Không (Task độc lập) --</option>
             <option v-for="t in activeTasks" :key="t.googleTaskId" :value="t.googleTaskId">
               {{ t.title }}
@@ -36,31 +36,31 @@
         </div>
 
         <div class="form-group-checkbox">
-          <label>
-            <input type="checkbox" v-model="newTask.isStarred" />
+          <label for="task-create-starred">
+            <input id="task-create-starred" name="isStarred" type="checkbox" v-model="newTask.isStarred" />
             ⭐ Gắn sao công việc quan trọng
           </label>
         </div>
         
         <div class="form-group-checkbox">
-          <label>
-            <input type="checkbox" v-model="newTask.syncToCalendar" />
+          <label for="task-create-sync-cal">
+            <input id="task-create-sync-cal" name="syncToCalendar" type="checkbox" v-model="newTask.syncToCalendar" />
             Đồng bộ tạo sự kiện trên Google Calendar
           </label>
         </div>
 
         <div v-if="newTask.syncToCalendar" class="calendar-times">
           <div class="form-group">
-            <label>Thời gian bắt đầu</label>
-            <input type="datetime-local" v-model="newTask.calendarStartTime" @change="onStartTimeChange" required />
+            <label for="task-create-cal-start">Thời gian bắt đầu</label>
+            <input id="task-create-cal-start" name="calendarStartTime" type="datetime-local" v-model="newTask.calendarStartTime" @change="onStartTimeChange" required />
           </div>
           <div class="form-group">
-            <label>Thời gian kết thúc</label>
-            <input type="datetime-local" v-model="newTask.calendarEndTime" required />
+            <label for="task-create-cal-end">Thời gian kết thúc</label>
+            <input id="task-create-cal-end" name="calendarEndTime" type="datetime-local" v-model="newTask.calendarEndTime" required />
           </div>
           <div class="form-group-checkbox mt-1">
-            <label>
-              <input type="checkbox" v-model="newTask.isPublic" />
+            <label for="task-create-public">
+              <input id="task-create-public" name="isPublic" type="checkbox" v-model="newTask.isPublic" />
               Công khai sự kiện trên Public Calendar
             </label>
           </div>

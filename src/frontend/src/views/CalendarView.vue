@@ -120,7 +120,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, watch } from 'vue';
+import { ref, onMounted, computed, watch, defineAsyncComponent } from 'vue';
 import api from '@/services/api.service';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import GoogleReconnectNotice from '@/components/common/GoogleReconnectNotice.vue';
@@ -128,13 +128,14 @@ import { isGoogleDisconnectedError, googleDisconnectedMessage } from '@/utils/go
 import { showToast } from '@/services/notification.service';
 import CalendarToolbar from '@/components/calendar/CalendarToolbar.vue';
 import CalendarGrid from '@/components/calendar/CalendarGrid.vue';
-import CalendarAgendaView from '@/components/calendar/CalendarAgendaView.vue';
-import CalendarExtractedTab from '@/components/calendar/CalendarExtractedTab.vue';
-import EventDetailModal from '@/components/calendar/EventDetailModal.vue';
-import EventEditModal from '@/components/calendar/EventEditModal.vue';
-import EventCreateModal from '@/components/calendar/EventCreateModal.vue';
 import { getWeekDays, getMonthGridDays } from '@/components/calendar/calendarConstants';
 import { useTabRoute } from '@/composables/useTabRoute';
+
+const CalendarAgendaView = defineAsyncComponent(() => import('@/components/calendar/CalendarAgendaView.vue'));
+const CalendarExtractedTab = defineAsyncComponent(() => import('@/components/calendar/CalendarExtractedTab.vue'));
+const EventDetailModal = defineAsyncComponent(() => import('@/components/calendar/EventDetailModal.vue'));
+const EventEditModal = defineAsyncComponent(() => import('@/components/calendar/EventEditModal.vue'));
+const EventCreateModal = defineAsyncComponent(() => import('@/components/calendar/EventCreateModal.vue'));
 
 const googleError = ref<string | null>(null);
 

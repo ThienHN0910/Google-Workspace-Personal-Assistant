@@ -47,7 +47,7 @@
         </div>
 
         <div class="form-group">
-          <label>🎨 Màu sự kiện</label>
+          <span class="field-group-label">🎨 Màu sự kiện</span>
           <div class="color-palette">
             <span 
               v-for="c in CALENDAR_COLORS" 
@@ -231,7 +231,7 @@ const handleSubmit = () => {
   gap: 0.35rem;
   margin-bottom: 1rem;
 
-  label {
+  label, .field-group-label {
     font-size: 0.85rem;
     font-weight: 600;
     color: #cbd5e1;

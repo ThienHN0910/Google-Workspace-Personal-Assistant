@@ -125,7 +125,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, defineAsyncComponent } from 'vue';
 import api from '@/services/api.service';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import GoogleReconnectNotice from '@/components/common/GoogleReconnectNotice.vue';
@@ -133,10 +133,11 @@ import { isGoogleDisconnectedError, googleDisconnectedMessage } from '@/utils/go
 import { showToast } from '@/services/notification.service';
 import TaskHeader from '@/components/tasks/TaskHeader.vue';
 import TaskListView from '@/components/tasks/TaskListView.vue';
-import TaskBoardView from '@/components/tasks/TaskBoardView.vue';
-import TaskManageListsModal from '@/components/tasks/TaskManageListsModal.vue';
-import TaskCreateModal from '@/components/tasks/TaskCreateModal.vue';
-import TaskEditModal from '@/components/tasks/TaskEditModal.vue';
+
+const TaskBoardView = defineAsyncComponent(() => import('@/components/tasks/TaskBoardView.vue'));
+const TaskManageListsModal = defineAsyncComponent(() => import('@/components/tasks/TaskManageListsModal.vue'));
+const TaskCreateModal = defineAsyncComponent(() => import('@/components/tasks/TaskCreateModal.vue'));
+const TaskEditModal = defineAsyncComponent(() => import('@/components/tasks/TaskEditModal.vue'));
 
 const googleError = ref<string | null>(null);
 

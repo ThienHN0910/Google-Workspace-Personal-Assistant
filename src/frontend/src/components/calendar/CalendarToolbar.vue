@@ -16,7 +16,7 @@
     <div class="toolbar-right">
       <div class="calendar-select-box" v-if="calendars.length > 0">
         <i class="pi pi-calendar"></i>
-        <select :value="selectedCalendarId" @change="$emit('update:selectedCalendarId', ($event.target as HTMLSelectElement).value)" class="cal-select">
+        <select id="calendar-selector" name="selectedCalendarId" aria-label="Chọn Google Calendar" :value="selectedCalendarId" @change="$emit('update:selectedCalendarId', ($event.target as HTMLSelectElement).value)" class="cal-select">
           <option v-for="c in calendars" :key="c.id" :value="c.id">
             {{ c.summary }} {{ c.primary ? '(Chính)' : '' }}
           </option>

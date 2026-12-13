@@ -3,7 +3,7 @@
     <div class="modal-content list-modal">
       <h3>📂 Quản lý Danh Sách Google Tasks</h3>
       <div class="create-list-bar">
-        <input v-model="newListName" placeholder="Tên danh sách mới (VD: Dự án A, Cá nhân...)" />
+        <input id="task-new-list-name" name="newListName" aria-label="Tên danh sách mới" v-model="newListName" placeholder="Tên danh sách mới (VD: Dự án A, Cá nhân...)" />
         <button class="btn-submit" @click="handleCreate" :disabled="!newListName.trim() || creatingList">
           {{ creatingList ? 'Đang tạo...' : 'Tạo' }}
         </button>

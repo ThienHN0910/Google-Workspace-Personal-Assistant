@@ -3,7 +3,7 @@
 [![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![Vue 3](https://img.shields.io/badge/Vue.js-3.x-4FC08D?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Tests](https://img.shields.io/badge/Tests-248_Backend_%2B_14_Frontend_Passing-brightgreen?logo=checkmarx&logoColor=white)](https://github.com/ThienHN0910/Google-Workspace-Personal-Assistant)
+[![Tests](https://img.shields.io/badge/Tests-248_Backend_%2B_16_Frontend_Passing-brightgreen?logo=checkmarx&logoColor=white)](https://github.com/ThienHN0910/Google-Workspace-Personal-Assistant)
 [![MongoDB Atlas](https://img.shields.io/badge/MongoDB-Atlas_M0-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
 [![Google Gemini AI](https://img.shields.io/badge/AI-Google_Gemini-8E75B2?logo=google&logoColor=white)](https://ai.google.dev/)
 [![Case Study](https://img.shields.io/badge/Case_Study-Portfolio-007ACC?style=flat-square&logo=vercel)](https://thienhn.io.vn/projects/google-workspace-personal-assistant)
@@ -271,7 +271,7 @@ npm run dev
 # Run all backend unit tests (248 tests passing)
 dotnet test src/backend/GOpsHub.sln
 
-# Run frontend tests (14 tests passing), build and typecheck
+# Run frontend tests (16 tests passing), build and typecheck
 cd src/frontend && npm test && npm run build
 ```
 

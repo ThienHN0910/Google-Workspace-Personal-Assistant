@@ -19,6 +19,9 @@
         <div class="search-input-wrap">
           <i class="pi pi-search"></i>
           <input 
+            id="action-logs-search"
+            name="actionLogsSearchQuery"
+            aria-label="Tìm nhật ký kiểm toán"
             v-model="searchQuery" 
             placeholder="Tìm theo tiêu đề, người gửi, lý do..." 
             @keyup.enter="fetchLogs(1)"
@@ -63,7 +66,10 @@
           <tr>
             <th class="col-checkbox">
               <input 
+                id="action-logs-select-all"
+                name="selectAllActionLogs"
                 type="checkbox" 
+                aria-label="Chọn tất cả nhật ký trên trang này"
                 :checked="isAllSelected" 
                 @change="toggleSelectAll"
                 title="Chọn tất cả trên trang này"
@@ -85,7 +91,10 @@
           >
             <td class="col-checkbox">
               <input 
+                :id="`action-log-select-${item.id}`"
+                name="selectedActionLogIds"
                 type="checkbox" 
+                :aria-label="`Chọn nhật ký ${item.subject || item.id}`"
                 :value="item.id" 
                 v-model="selectedIds" 
               />
@@ -163,16 +172,16 @@
         </p>
 
         <div class="prune-options">
-          <label class="radio-option">
-            <input type="radio" v-model="pruneOption" value="7days" />
+          <label class="radio-option" for="prune-7days">
+            <input id="prune-7days" name="pruneOption" type="radio" v-model="pruneOption" value="7days" />
             <span>Xóa các log cũ hơn <strong>7 ngày</strong></span>
           </label>
-          <label class="radio-option">
-            <input type="radio" v-model="pruneOption" value="30days" />
+          <label class="radio-option" for="prune-30days">
+            <input id="prune-30days" name="pruneOption" type="radio" v-model="pruneOption" value="30days" />
             <span>Xóa các log cũ hơn <strong>30 ngày</strong></span>
           </label>
-          <label class="radio-option text-danger">
-            <input type="radio" v-model="pruneOption" value="all" />
+          <label class="radio-option text-danger" for="prune-all">
+            <input id="prune-all" name="pruneOption" type="radio" v-model="pruneOption" value="all" />
             <span>Xóa <strong>toàn bộ nhật ký</strong> (không khôi phục được)</span>
           </label>
         </div>

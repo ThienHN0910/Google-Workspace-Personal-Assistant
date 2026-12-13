@@ -19,7 +19,7 @@
           Phản hồi gợi ý tự động (Editable)
         </span>
       </div>
-      <textarea v-model="editedContent" rows="3" class="content-editor" placeholder="Nội dung bản nháp..."></textarea>
+      <textarea :id="`draft-content-${draft.id}`" name="draftContent" aria-label="Nội dung bản nháp AI" v-model="editedContent" rows="3" class="content-editor" placeholder="Nội dung bản nháp..."></textarea>
     </div>
 
     <div class="card-actions">

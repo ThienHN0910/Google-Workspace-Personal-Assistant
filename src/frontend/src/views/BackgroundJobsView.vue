@@ -101,6 +101,11 @@
         <LoadingSpinner text="Đang tải danh sách lịch trình chạy ngầm..." />
       </div>
 
+      <div v-else-if="jobs.length === 0" class="empty-history">
+        <i class="pi pi-server"></i>
+        <p>Chưa có tác vụ định kỳ nào được đăng ký.</p>
+      </div>
+
       <div v-else class="upcoming-grid">
         <div v-for="job in jobs" :key="job.id" class="job-card">
           <div class="card-head">
@@ -269,40 +274,42 @@
     </div>
 
     <!-- Error Modal Dialog -->
-    <div v-if="showErrorModal" class="modal-backdrop" @click="showErrorModal = false">
-      <div class="modal-box" @click.stop>
-        <div class="modal-header">
-          <div class="modal-title">
-            <i class="pi pi-exclamation-triangle text-danger"></i>
-            <h3>Chi tiết Lỗi Thực thi (#{{ selectedError?.jobId }})</h3>
-          </div>
-          <button class="modal-close-btn" @click="showErrorModal = false">
-            <i class="pi pi-times"></i>
-          </button>
-        </div>
-
-        <div class="modal-body" v-if="selectedError">
-          <div class="error-meta">
-            <div><strong>Tác vụ:</strong> {{ selectedError.jobName }} ({{ selectedError.jobKey }})</div>
-            <div><strong>Thời điểm gặp lỗi:</strong> {{ formatDate(selectedError.executedAt) }}</div>
+    <Teleport to="body">
+      <div v-if="showErrorModal" class="modal-backdrop" @click="showErrorModal = false">
+        <div class="modal-box" @click.stop>
+          <div class="modal-header">
+            <div class="modal-title">
+              <i class="pi pi-exclamation-triangle text-danger"></i>
+              <h3>Chi tiết Lỗi Thực thi (#{{ selectedError?.jobId }})</h3>
+            </div>
+            <button class="modal-close-btn" @click="showErrorModal = false">
+              <i class="pi pi-times"></i>
+            </button>
           </div>
 
-          <div class="error-message-block">
-            <span class="block-label">Thông điệp lỗi:</span>
-            <div class="error-message-text">{{ selectedError.errorMessage || 'Không có thông điệp cụ thể.' }}</div>
+          <div class="modal-body" v-if="selectedError">
+            <div class="error-meta">
+              <div><strong>Tác vụ:</strong> {{ selectedError.jobName }} ({{ selectedError.jobKey }})</div>
+              <div><strong>Thời điểm gặp lỗi:</strong> {{ formatDate(selectedError.executedAt) }}</div>
+            </div>
+
+            <div class="error-message-block">
+              <span class="block-label">Thông điệp lỗi:</span>
+              <div class="error-message-text">{{ selectedError.errorMessage || 'Không có thông điệp cụ thể.' }}</div>
+            </div>
+
+            <div class="error-details-block" v-if="selectedError.exceptionDetails">
+              <span class="block-label">Stack Trace & Chi tiết:</span>
+              <pre class="error-trace">{{ selectedError.exceptionDetails }}</pre>
+            </div>
           </div>
 
-          <div class="error-details-block" v-if="selectedError.exceptionDetails">
-            <span class="block-label">Stack Trace & Chi tiết:</span>
-            <pre class="error-trace">{{ selectedError.exceptionDetails }}</pre>
+          <div class="modal-footer">
+            <button class="btn-modal-close" @click="showErrorModal = false">Đóng</button>
           </div>
-        </div>
-
-        <div class="modal-footer">
-          <button class="btn-modal-close" @click="showErrorModal = false">Đóng</button>
         </div>
       </div>
-    </div>
+    </Teleport>
   </div>
 </template>
 
@@ -312,6 +319,7 @@ import api from '@/services/api.service';
 import { showToast } from '@/services/notification.service';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import { useTabRoute } from '@/composables/useTabRoute';
+import { getJobIcon, getJobColor } from '@/utils/jobMeta';
 
 interface JobInfo {
   id: string;
@@ -373,6 +381,7 @@ const fetchJobs = async () => {
     }
   } catch (e) {
     console.error('Failed to load background recurring jobs:', e);
+    showToast({ severity: 'error', summary: 'Lỗi tải dữ liệu', detail: 'Không thể tải danh sách tác vụ chạy ngầm.' });
   } finally {
     loadingJobs.value = false;
   }
@@ -387,6 +396,7 @@ const fetchHistory = async () => {
     }
   } catch (e) {
     console.error('Failed to load background job history:', e);
+    showToast({ severity: 'error', summary: 'Lỗi tải lịch sử', detail: 'Không thể tải lịch sử thực thi tác vụ.' });
   } finally {
     loadingHistory.value = false;
   }
@@ -436,32 +446,6 @@ const triggerJob = async (jobId: string) => {
 const openErrorModal = (item: JobExecutionHistory) => {
   selectedError.value = item;
   showErrorModal.value = true;
-};
-
-const getJobIcon = (id: string) => {
-  switch (id) {
-    case 'drive-guard-audit': return 'pi pi-shield';
-    case 'email-cleanup': return 'pi pi-inbox';
-    case 'bank-telemetry': return 'pi pi-wallet';
-    case 'calendar-extractor': return 'pi pi-calendar';
-    case 'daily-digest': return 'pi pi-chart-bar';
-    case 'google-token-health': return 'pi pi-key';
-    case 'db-maintenance': return 'pi pi-database';
-    default: return 'pi pi-cog';
-  }
-};
-
-const getJobColor = (id: string) => {
-  switch (id) {
-    case 'drive-guard-audit': return 'color-red';
-    case 'email-cleanup': return 'color-indigo';
-    case 'bank-telemetry': return 'color-emerald';
-    case 'calendar-extractor': return 'color-amber';
-    case 'daily-digest': return 'color-indigo';
-    case 'google-token-health': return 'color-emerald';
-    case 'db-maintenance': return 'color-blue';
-    default: return 'color-blue';
-  }
 };
 
 const getHumanCron = (cron: string) => {
@@ -522,7 +506,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  padding: 1.5rem;
   max-width: 1380px;
   margin: 0 auto;
 }
@@ -566,16 +549,6 @@ onMounted(() => {
     color: #f1f5f9;
     margin: 0;
   }
-}
-
-.version-tag {
-  font-size: 0.75rem;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  background: rgba(99, 102, 241, 0.15);
-  color: #a5b4fc;
-  border: 1px solid rgba(99, 102, 241, 0.3);
-  font-weight: 600;
 }
 
 .subtitle {

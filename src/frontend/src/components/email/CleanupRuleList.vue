@@ -57,6 +57,9 @@
       <div class="search-box">
         <i class="pi pi-search search-icon"></i>
         <input 
+          id="rules-search-query"
+          name="rulesSearchQuery"
+          aria-label="Tìm quy tắc theo tên, regex hoặc từ khóa"
           v-model="searchQuery" 
           type="text" 
           placeholder="Tìm quy tắc theo tên, regex hoặc từ khóa..."
@@ -285,8 +288,10 @@
 
         <form @submit.prevent="handleSubmit" class="modal-form">
           <div class="form-group">
-            <label class="required-label">Tên quy tắc</label>
+            <label for="rule-name" class="required-label">Tên quy tắc</label>
             <input 
+              id="rule-name"
+              name="ruleName"
               v-model="formData.ruleName" 
               required 
               placeholder="Ví dụ: Xóa email khuyến mãi & quảng cáo" 
@@ -295,27 +300,27 @@
           </div>
 
           <div class="form-group">
-            <label class="required-label">Hành động khi khớp điều kiện</label>
-            <select v-model.number="formData.action" required>
+            <label for="rule-action" class="required-label">Hành động khi khớp điều kiện</label>
+            <select id="rule-action" name="action" v-model.number="formData.action" required>
               <option :value="0">🗑️ Chuyển vào Thùng rác (Trash)</option>
             </select>
           </div>
 
           <div class="regex-form-group animate-fade">
             <div class="form-group">
-              <label>Regex Tiêu đề (Subject Regex)</label>
-              <input v-model="formData.subjectRegex" placeholder="Ví dụ: (?i).*(khuyến mãi|giảm giá|flash sale).*" />
+              <label for="rule-subject-regex">Regex Tiêu đề (Subject Regex)</label>
+              <input id="rule-subject-regex" name="subjectRegex" v-model="formData.subjectRegex" placeholder="Ví dụ: (?i).*(khuyến mãi|giảm giá|flash sale).*" />
             </div>
 
             <div class="form-group">
-              <label>Regex Người gửi (Sender Regex)</label>
-              <input v-model="formData.senderRegex" placeholder="Ví dụ: ^no-reply@domain\.com$" />
+              <label for="rule-sender-regex">Regex Người gửi (Sender Regex)</label>
+              <input id="rule-sender-regex" name="senderRegex" v-model="formData.senderRegex" placeholder="Ví dụ: ^no-reply@domain\.com$" />
               <small class="field-hint">Hệ thống chỉ chấp nhận duy nhất 1 hòm thư chính xác dạng ^name@domain\.com$ (ví dụ: ^no-reply@domain\.com$)</small>
             </div>
 
             <div class="form-group">
-              <label>Regex Nội dung (Body Regex)</label>
-              <input v-model="formData.bodyRegex" placeholder="Ví dụ: (?i).*(unsubscribe|hủy đăng ký).*" />
+              <label for="rule-body-regex">Regex Nội dung (Body Regex)</label>
+              <input id="rule-body-regex" name="bodyRegex" v-model="formData.bodyRegex" placeholder="Ví dụ: (?i).*(unsubscribe|hủy đăng ký).*" />
             </div>
           </div>
 

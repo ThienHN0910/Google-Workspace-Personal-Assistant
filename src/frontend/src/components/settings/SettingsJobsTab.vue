@@ -11,56 +11,56 @@
 
       <div class="settings-grid">
         <div class="setting-item">
-          <label>
+          <label for="settings-drive-guard-interval">
             <span>🛡️ Chu kỳ quét Drive Guard (phút)</span>
             <span class="field-hint">Kiểm tra file mới, xóa file và cảnh báo an ninh</span>
           </label>
           <div class="input-with-unit">
-            <input type="number" v-model.number="form.driveGuardIntervalMinutes" min="1" max="1440" required />
+            <input id="settings-drive-guard-interval" name="driveGuardIntervalMinutes" type="number" v-model.number="form.driveGuardIntervalMinutes" min="1" max="1440" required />
             <span class="unit">phút</span>
           </div>
         </div>
 
         <div class="setting-item">
-          <label>
+          <label for="settings-bank-telemetry-interval">
             <span>💳 Chu kỳ quét Biến động số dư (phút)</span>
             <span class="field-hint">Quét email ngân hàng và đồng bộ Google Sheets</span>
           </label>
           <div class="input-with-unit">
-            <input type="number" v-model.number="form.bankTelemetryIntervalMinutes" min="1" max="1440" required />
+            <input id="settings-bank-telemetry-interval" name="bankTelemetryIntervalMinutes" type="number" v-model.number="form.bankTelemetryIntervalMinutes" min="1" max="1440" required />
             <span class="unit">phút</span>
           </div>
         </div>
 
         <div class="setting-item">
-          <label>
+          <label for="settings-email-cleanup-interval">
             <span>🧹 Chu kỳ Tự động Dọn dẹp Email (giờ)</span>
             <span class="field-hint">Dọn dẹp thư rác theo quy tắc CleanupRules</span>
           </label>
           <div class="input-with-unit">
-            <input type="number" v-model.number="form.emailCleanupIntervalHours" min="1" max="168" required />
+            <input id="settings-email-cleanup-interval" name="emailCleanupIntervalHours" type="number" v-model.number="form.emailCleanupIntervalHours" min="1" max="168" required />
             <span class="unit">giờ</span>
           </div>
         </div>
 
         <div class="setting-item">
-          <label>
+          <label for="settings-calendar-extractor-interval">
             <span>📅 Chu kỳ Trích xuất Lịch hẹn (giờ)</span>
             <span class="field-hint">Tìm email cuộc họp/phỏng vấn tạo bản nháp lịch</span>
           </label>
           <div class="input-with-unit">
-            <input type="number" v-model.number="form.calendarExtractorIntervalHours" min="1" max="168" required />
+            <input id="settings-calendar-extractor-interval" name="calendarExtractorIntervalHours" type="number" v-model.number="form.calendarExtractorIntervalHours" min="1" max="168" required />
             <span class="unit">giờ</span>
           </div>
         </div>
 
         <div class="setting-item full-width">
-          <label>
+          <label for="settings-bulk-delete-threshold">
             <span>🚨 Ngưỡng cảnh báo Xóa hàng loạt Drive (Bulk Delete Threshold)</span>
             <span class="field-hint">Kích hoạt cảnh báo nguy cấp khi số file bị xóa cùng lúc đạt ngưỡng</span>
           </label>
           <div class="input-with-unit">
-            <input type="number" v-model.number="form.bulkDeleteThreshold" min="2" max="100" required />
+            <input id="settings-bulk-delete-threshold" name="bulkDeleteThreshold" type="number" v-model.number="form.bulkDeleteThreshold" min="2" max="100" required />
             <span class="unit">files</span>
           </div>
         </div>
@@ -79,12 +79,12 @@
 
       <div class="settings-grid">
         <div class="setting-item full-width">
-          <label>
+          <label for="settings-keep-alive-key">
             <span>Mã khóa bảo vệ Ping (Keep-Alive Secret Key)</span>
             <span class="field-hint">Khóa bí mật để xác thực khi cron ping tới, ngăn ngừa bot quét rác bên ngoài</span>
           </label>
           <div class="key-input-row">
-            <input type="text" v-model="form.keepAliveKey" placeholder="Để trống nếu không cần khóa, hoặc nhập/bấm tạo khóa..." />
+            <input id="settings-keep-alive-key" name="keepAliveKey" type="text" v-model="form.keepAliveKey" placeholder="Để trống nếu không cần khóa, hoặc nhập/bấm tạo khóa..." />
             <button type="button" class="btn-generate-key" @click="generateKeepAliveKey">
               <i class="pi pi-refresh"></i> Tạo khóa ngẫu nhiên
             </button>
@@ -92,12 +92,12 @@
         </div>
 
         <div class="setting-item full-width">
-          <label>
+          <label for="settings-keep-alive-url">
             <span>Đường link Cron Ping Keep-Alive (Webhook URL)</span>
             <span class="field-hint">Dán URL này vào Cron-job.org hoặc UptimeRobot với chu kỳ 14 phút/lần (HTTP GET)</span>
           </label>
           <div class="copy-input-row">
-            <input type="text" readonly :value="computedKeepAliveUrl" />
+            <input id="settings-keep-alive-url" name="keepAliveUrl" type="text" readonly :value="computedKeepAliveUrl" />
             <button type="button" class="btn-copy" @click="copyKeepAliveUrl">
               <i class="pi pi-copy"></i> Sao chép
             </button>

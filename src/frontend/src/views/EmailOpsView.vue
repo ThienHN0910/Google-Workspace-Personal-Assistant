@@ -32,7 +32,7 @@
         <button :class="{ active: activeTab === 'drafts' }" @click="activeTab = 'drafts'">
           <i class="pi pi-sparkles"></i>
           <span>Bản nháp AI chờ duyệt</span>
-          <span v-if="pendingDrafts.length > 0" class="tab-badge-violet">{{ pendingDrafts.length }}</span>
+          <span v-if="pendingDraftsTotal > 0" class="tab-badge-violet">{{ pendingDraftsTotal }}</span>
         </button>
         <button :class="{ active: activeTab === 'rules' }" @click="activeTab = 'rules'">
           <i class="pi pi-sliders-h"></i>
@@ -51,14 +51,17 @@
         <div class="search-box">
           <i class="pi pi-search"></i>
           <input 
+            id="email-inbox-search"
+            name="emailSearchQuery"
+            aria-label="Tìm kiếm Gmail"
             v-model="searchQuery" 
             placeholder="Tìm kiếm Gmail (từ khóa, người gửi, subject...)" 
             @keyup.enter="resetAndFetch"
           />
-          <button v-if="searchQuery" class="btn-clear-search" @click="clearSearch"><i class="pi pi-times"></i></button>
+          <button v-if="searchQuery" class="btn-clear-search" @click="clearSearch" aria-label="Xóa tìm kiếm"><i class="pi pi-times"></i></button>
         </div>
-        <label class="switch-label">
-          <input type="checkbox" v-model="showUnreadOnly" @change="resetAndFetch" />
+        <label class="switch-label" for="email-unread-only">
+          <input id="email-unread-only" name="showUnreadOnly" type="checkbox" v-model="showUnreadOnly" @change="resetAndFetch" />
           Chỉ hiển thị thư chưa đọc
         </label>
       </div>
@@ -211,6 +214,7 @@
           @reject="handleRejectDraft"
         />
       </div>
+      <InfiniteScrollObserver :loading="loadingDrafts" :has-more="hasMoreDrafts" @load-more="loadMoreDrafts" />
     </div>
 
     <!-- Compose Email Modal -->
@@ -284,7 +288,10 @@ const handleTeachSubmitted = (emailId: string) => {
 
 const showComposeModal = ref(false);
 const pendingDrafts = ref<any[]>([]);
+const pendingDraftsTotal = ref(0);
 const loadingDrafts = ref(false);
+const pageDrafts = ref(1);
+const hasMoreDrafts = ref(false);
 
 const activeTab = useTabRoute(['inbox', 'reviews', 'drafts', 'rules', 'logs'] as const, 'inbox', '/email');
 const logsSubTab = ref<'actions' | 'summaries'>('actions');
@@ -332,13 +339,14 @@ const fetchInbox = async (token: string | null = null) => {
     }
   } catch (e) {
     console.error('Failed to fetch inbox:', e);
+    showToast({ severity: 'error', summary: 'Lỗi tải hộp thư', detail: 'Không thể tải danh sách email từ Gmail.' });
   } finally {
     loading.value = false;
   }
 };
 
 const loadMore = () => {
-  if (nextPageToken.value) fetchInbox(nextPageToken.value);
+  if (nextPageToken.value && !loading.value) fetchInbox(nextPageToken.value);
 };
 
 const toggleStar = async (email: any) => {
@@ -478,17 +486,27 @@ const sendReply = async (id: string) => {
   }
 };
 
-const fetchPendingDrafts = async () => {
+const fetchPendingDrafts = async (page = 1) => {
   loadingDrafts.value = true;
   try {
-    const res: any = await api.get('/emailops/drafts/pending?page=1&pageSize=50');
+    const res: any = await api.get(`/emailops/drafts/pending?page=${page}&pageSize=20`);
     if (res.success && res.data) {
-      pendingDrafts.value = res.data.items || [];
+      const items = res.data.items || [];
+      pendingDrafts.value = page === 1 ? items : [...pendingDrafts.value, ...items];
+      pendingDraftsTotal.value = res.data.totalCount ?? pendingDrafts.value.length;
+      hasMoreDrafts.value = page < (res.data.totalPages || 1);
+      pageDrafts.value = page;
     }
   } catch (err) {
     console.error('Failed to fetch pending drafts:', err);
   } finally {
     loadingDrafts.value = false;
+  }
+};
+
+const loadMoreDrafts = () => {
+  if (!loadingDrafts.value && hasMoreDrafts.value) {
+    fetchPendingDrafts(pageDrafts.value + 1);
   }
 };
 
@@ -502,6 +520,7 @@ const handleApproveDraft = async ({ id, content }: { id: string; content: string
         detail: 'Bản nháp phản hồi đã được lưu trên Gmail của bạn.',
       });
       pendingDrafts.value = pendingDrafts.value.filter(d => d.id !== id);
+      pendingDraftsTotal.value = Math.max(0, pendingDraftsTotal.value - 1);
     }
   } catch (err: any) {
     showToast({
@@ -522,6 +541,7 @@ const handleRejectDraft = async ({ id }: { id: string }) => {
         detail: 'Bản nháp AI đã bị từ chối.',
       });
       pendingDrafts.value = pendingDrafts.value.filter(d => d.id !== id);
+      pendingDraftsTotal.value = Math.max(0, pendingDraftsTotal.value - 1);
     }
   } catch (err: any) {
     showToast({
@@ -565,13 +585,13 @@ const loadMoreLogs = () => {
 watch(activeTab, (newTab) => {
   if (newTab === 'inbox' && emails.value.length === 0) fetchInbox();
   if (newTab === 'reviews') fetchPendingReviewsCount();
-  if (newTab === 'drafts') fetchPendingDrafts();
+  if (newTab === 'drafts') fetchPendingDrafts(1);
   if (newTab === 'logs' && cleanupLogs.value.length === 0) fetchLogs(1);
 }, { immediate: true });
 
 onMounted(() => {
-  fetchPendingDrafts();
-  fetchPendingReviewsCount();
+  if (activeTab.value !== 'drafts') fetchPendingDrafts(1);
+  if (activeTab.value !== 'reviews') fetchPendingReviewsCount();
 });
 </script>
 

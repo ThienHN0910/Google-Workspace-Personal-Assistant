@@ -4,21 +4,21 @@
       <h3>✏️ Chỉnh sửa Task</h3>
       <form @submit.prevent="handleSubmit">
         <div class="form-group">
-          <label>Tiêu đề <span class="required">*</span></label>
-          <input v-model="editTaskForm.title" required placeholder="Nhập tiêu đề công việc..." autofocus />
+          <label for="task-edit-title">Tiêu đề <span class="required">*</span></label>
+          <input id="task-edit-title" name="title" v-model="editTaskForm.title" required placeholder="Nhập tiêu đề công việc..." autofocus />
         </div>
         <div class="form-group">
-          <label>Ghi chú</label>
-          <textarea v-model="editTaskForm.notes" rows="3" placeholder="Chi tiết..."></textarea>
+          <label for="task-edit-notes">Ghi chú</label>
+          <textarea id="task-edit-notes" name="notes" v-model="editTaskForm.notes" rows="3" placeholder="Chi tiết..."></textarea>
         </div>
         <div class="form-group">
-          <label>Hạn chót</label>
-          <input type="datetime-local" v-model="editTaskForm.due" />
+          <label for="task-edit-due">Hạn chót</label>
+          <input id="task-edit-due" name="due" type="datetime-local" v-model="editTaskForm.due" />
         </div>
 
         <div class="form-group-checkbox">
-          <label>
-            <input type="checkbox" v-model="editTaskForm.isStarred" />
+          <label for="task-edit-starred">
+            <input id="task-edit-starred" name="isStarred" type="checkbox" v-model="editTaskForm.isStarred" />
             ⭐ Đánh dấu là công việc quan trọng (Starred)
           </label>
         </div>

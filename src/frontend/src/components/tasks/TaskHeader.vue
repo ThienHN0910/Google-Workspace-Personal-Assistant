@@ -36,8 +36,8 @@
 
       <!-- Task List Selector (Single View) -->
       <div class="list-selector-wrapper" v-if="viewMode === 'single' && taskLists.length > 0">
-        <label><i class="pi pi-list"></i> Danh sách:</label>
-        <select :value="currentListId" @change="$emit('update:currentListId', ($event.target as HTMLSelectElement).value)" class="list-select">
+        <label for="tasks-list-selector"><i class="pi pi-list"></i> Danh sách:</label>
+        <select id="tasks-list-selector" name="currentListId" :value="currentListId" @change="$emit('update:currentListId', ($event.target as HTMLSelectElement).value)" class="list-select">
           <option v-for="l in taskLists" :key="l.id" :value="l.id">
             {{ l.title }}
           </option>

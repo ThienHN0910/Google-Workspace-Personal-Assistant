@@ -17,12 +17,15 @@
         </div>
         <div v-if="showAiPrompt" class="ai-input-group mt-2">
           <input
+            id="compose-ai-prompt"
+            name="aiPrompt"
+            aria-label="Yêu cầu viết nháp AI"
             v-model="aiPrompt"
             type="text"
             placeholder="Ví dụ: Soạn email xin nghỉ phép 1 ngày gửi anh Minh quản lý..."
             @keyup.enter="handleAiGenerate"
           />
-          <button class="btn-ai" @click="handleAiGenerate" :disabled="generatingAi || !aiPrompt.trim()">
+          <button type="button" class="btn-ai" @click="handleAiGenerate" :disabled="generatingAi || !aiPrompt.trim()">
             <i class="pi" :class="generatingAi ? 'pi-spin pi-spinner' : 'pi-sparkles'"></i>
             {{ generatingAi ? 'Đang viết...' : 'AI Viết hộ' }}
           </button>
@@ -32,13 +35,15 @@
       <form @submit.prevent="handleSend" class="compose-form">
         <div class="form-group">
           <div class="field-label-row">
-            <label>Người nhận (To) <span class="required">*</span></label>
+            <label for="compose-to">Người nhận (To) <span class="required">*</span></label>
             <div class="cc-bcc-toggles">
               <button type="button" class="btn-toggle-field" :class="{ active: showCc }" @click="showCc = !showCc">Cc</button>
               <button type="button" class="btn-toggle-field" :class="{ active: showBcc }" @click="showBcc = !showBcc">Bcc</button>
             </div>
           </div>
           <input
+            id="compose-to"
+            name="to"
             v-model="form.to"
             type="email"
             placeholder="nguoinhan@example.com"
@@ -47,8 +52,10 @@
         </div>
 
         <div v-if="showCc" class="form-group">
-          <label>Cc (Đồng kính gửi)</label>
+          <label for="compose-cc">Cc (Đồng kính gửi)</label>
           <input
+            id="compose-cc"
+            name="cc"
             v-model="form.cc"
             type="text"
             placeholder="cc1@example.com, cc2@example.com"
@@ -56,8 +63,10 @@
         </div>
 
         <div v-if="showBcc" class="form-group">
-          <label>Bcc (Kính gửi ẩn danh)</label>
+          <label for="compose-bcc">Bcc (Kính gửi ẩn danh)</label>
           <input
+            id="compose-bcc"
+            name="bcc"
             v-model="form.bcc"
             type="text"
             placeholder="bcc1@example.com, bcc2@example.com"
@@ -65,8 +74,10 @@
         </div>
 
         <div class="form-group">
-          <label>Tiêu đề (Subject) <span class="required">*</span></label>
+          <label for="compose-subject">Tiêu đề (Subject) <span class="required">*</span></label>
           <input
+            id="compose-subject"
+            name="subject"
             v-model="form.subject"
             type="text"
             placeholder="Nhập tiêu đề email..."
@@ -75,7 +86,7 @@
         </div>
 
         <div class="form-group">
-          <label>Nội dung thư</label>
+          <span class="field-group-label">Nội dung thư</span>
           <Editor
             v-model="form.body"
             editorStyle="height: 220px"
@@ -394,7 +405,7 @@ const handleSend = async () => {
       }
     }
 
-    label {
+    label, .field-group-label {
       font-size: 0.85rem;
       font-weight: 600;
       color: #cbd5e1;

@@ -11,12 +11,14 @@
 
       <div class="settings-grid">
         <div class="setting-item">
-          <label>
+          <label for="settings-gemini-model">
             <span>Mô hình Gemini (Model)</span>
             <span class="field-hint">Điền trực tiếp tên model (VD: gemini-3.5-flash-lite, gemini-2.5-flash...)</span>
           </label>
           <div class="model-input-row">
             <input
+              id="settings-gemini-model"
+              name="geminiModel"
               type="text"
               v-model="form.geminiModel"
               placeholder="gemini-3.5-flash-lite"
@@ -36,22 +38,22 @@
         </div>
 
         <div class="setting-item">
-          <label>
+          <label for="settings-default-language">
             <span>Ngôn ngữ phản hồi mặc định</span>
             <span class="field-hint">Ngôn ngữ ưu tiên khi AI soạn bản nháp trả lời</span>
           </label>
-          <select v-model="form.defaultLanguage">
+          <select id="settings-default-language" name="defaultLanguage" v-model="form.defaultLanguage">
             <option value="vi">Tiếng Việt</option>
             <option value="en">English</option>
           </select>
         </div>
 
         <div class="setting-item full-width">
-          <label>
+          <label for="settings-default-tone">
             <span>Phong cách trả lời (Tone)</span>
             <span class="field-hint">Định hình văn phong phản hồi thư của trợ lý AI</span>
           </label>
-          <select v-model="form.defaultTone">
+          <select id="settings-default-tone" name="defaultTone" v-model="form.defaultTone">
             <option value="polite">Lịch sự & Chuyên nghiệp (Polite & Professional)</option>
             <option value="casual">Thân thiện & Ngắn gọn (Casual & Concise)</option>
             <option value="executive">Trực diện & Quyết đoán (Executive & Decisive)</option>
@@ -156,22 +158,22 @@
         <!-- Quota Settings -->
         <div class="settings-grid" style="margin-top: 1.25rem;">
           <div class="setting-item">
-            <label>
+            <label for="settings-ai-monthly-quota">
               <span>Giới hạn Token hàng tháng</span>
               <span class="field-hint">Khóa AI chạy ngầm khi vượt ngưỡng này</span>
             </label>
             <div class="input-with-unit">
-              <input type="number" v-model.number="form.aiMonthlyTokenQuota" min="10000" max="10000000" />
+              <input id="settings-ai-monthly-quota" name="aiMonthlyTokenQuota" type="number" v-model.number="form.aiMonthlyTokenQuota" min="10000" max="10000000" />
               <span class="unit">tokens</span>
             </div>
           </div>
           <div class="setting-item">
-            <label>
+            <label for="settings-ai-warning-threshold">
               <span>Ngưỡng cảnh báo Telegram</span>
               <span class="field-hint">Gửi cảnh báo khi đạt mốc này</span>
             </label>
             <div class="input-with-unit">
-              <input type="number" v-model.number="form.aiWarningTokenThreshold" min="5000" max="10000000" />
+              <input id="settings-ai-warning-threshold" name="aiWarningTokenThreshold" type="number" v-model.number="form.aiWarningTokenThreshold" min="5000" max="10000000" />
               <span class="unit">tokens</span>
             </div>
           </div>
