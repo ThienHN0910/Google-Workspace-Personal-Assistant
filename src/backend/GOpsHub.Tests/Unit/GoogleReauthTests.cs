@@ -38,6 +38,21 @@ public class GoogleReauthTests
         => VietnamTime.DailyCron(input).Should().Be(expected);
 
     [Fact]
+    public void VietnamTime_MonthRangeUtc_ComputesExactIctMonthBoundariesInUtc()
+    {
+        var (decStart, decEnd) = VietnamTime.MonthRangeUtc(2026, 12);
+        decStart.Should().Be(new DateTime(2026, 11, 30, 17, 0, 0, DateTimeKind.Utc));
+        decStart.Kind.Should().Be(DateTimeKind.Utc);
+        decEnd.Should().Be(new DateTime(2026, 12, 31, 17, 0, 0, DateTimeKind.Utc));
+        decEnd.Kind.Should().Be(DateTimeKind.Utc);
+
+        // 2026-11-30 18:00 UTC is already 2026-12-01 01:00 ICT -> December 2026
+        var (curStart, curEnd) = VietnamTime.CurrentMonthRangeUtc(new DateTime(2026, 11, 30, 18, 0, 0, DateTimeKind.Utc));
+        curStart.Should().Be(decStart);
+        curEnd.Should().Be(decEnd);
+    }
+
+    [Fact]
     public async Task InvalidGrant_MarksReauthRequired_AndStopsCallingGoogle()
     {
         var userRepo = Substitute.For<IRepository<AdminUser>>();
@@ -144,5 +159,64 @@ public class GoogleReauthTests
 
         AuthController.ResolveOAuthRedirectUri(config)
             .Should().Be("http://localhost:5000/api/v1/auth/google-callback");
+    }
+
+    [Fact]
+    public void GoogleRedirect_IgnoresUntrustedReturnUrl_AndAllowsConfiguredFrontendOrLoopback()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["FRONTEND_URL"] = "https://gwpa.thienhn.io.vn",
+            ["BACKEND_URL"] = "http://thienhn-gwpa.runasp.net"
+        }).Build();
+
+        var tokenService = Substitute.For<IGoogleTokenService>();
+        string? capturedState = null;
+        tokenService.GetAuthorizationUrl(Arg.Any<string>(), Arg.Do<string?>(s => capturedState = s))
+            .Returns("https://accounts.google.com/o/oauth2/v2/auth");
+
+        var controller = new AuthController(
+            Substitute.For<GOpsHub.Application.Common.CQRS.IDispatcher>(),
+            tokenService,
+            Substitute.For<IRepository<AdminUser>>(),
+            Substitute.For<IJwtService>(),
+            Substitute.For<ITokenEncryptionService>(),
+            config);
+        controller.ControllerContext = new Microsoft.AspNetCore.Mvc.ControllerContext
+        {
+            HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext()
+        };
+
+        controller.GoogleRedirect("https://evil.example/steal");
+        capturedState.Should().Be("https://gwpa.thienhn.io.vn");
+
+        controller.GoogleRedirect("http://localhost:5173/dashboard");
+        capturedState.Should().Be("http://localhost:5173");
+    }
+
+    [Fact]
+    public async Task GoogleCallback_WithUntrustedStateError_RedirectsToConfiguredFrontendNotAttackerOrigin()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["FRONTEND_URL"] = "https://gwpa.thienhn.io.vn"
+        }).Build();
+
+        var controller = new AuthController(
+            Substitute.For<GOpsHub.Application.Common.CQRS.IDispatcher>(),
+            Substitute.For<IGoogleTokenService>(),
+            Substitute.For<IRepository<AdminUser>>(),
+            Substitute.For<IJwtService>(),
+            Substitute.For<ITokenEncryptionService>(),
+            config);
+
+        var result = await controller.GoogleCallback(
+            code: "dummy",
+            state: "https://evil.example/phish",
+            error: "access_denied",
+            CancellationToken.None) as Microsoft.AspNetCore.Mvc.RedirectResult;
+
+        result.Should().NotBeNull();
+        result!.Url.Should().StartWith("https://gwpa.thienhn.io.vn/login?error=");
     }
 }

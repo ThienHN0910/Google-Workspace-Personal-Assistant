@@ -11,6 +11,7 @@ namespace GOpsHub.Infrastructure.Security;
 public class GoogleConnectionMonitor : IGoogleConnectionMonitor
 {
     private static readonly TimeSpan AlertInterval = TimeSpan.FromHours(20);
+    private static readonly SemaphoreSlim AlertGate = new(1, 1);
 
     private readonly IRepository<AdminUser> _userRepo;
     private readonly IAdminGoogleCredentialProvider _credentials;
@@ -110,31 +111,43 @@ public class GoogleConnectionMonitor : IGoogleConnectionMonitor
 
     private async Task AlertIfDueAsync(AdminUser? user, string reason, CancellationToken ct)
     {
-        if (user != null && user.GoogleAuthAlertedAt.HasValue &&
-            DateTime.UtcNow - user.GoogleAuthAlertedAt.Value < AlertInterval)
+        // Admin hasn't signed in once yet: stay quiet on Telegram/Discord until there is a real account to reconnect.
+        if (user == null)
         {
+            _logger.LogInformation("Google connection not initialized yet; skipping external re-auth alert.");
             return;
         }
 
-        var link = BuildReconnectUrl();
-        var message = "Các tác vụ tự động (dọn mail, đồng bộ ngân hàng, lịch, Drive) đã <b>tạm dừng</b> vì Google không còn cho phép truy cập.\n" +
-                      $"Lý do: <code>{System.Net.WebUtility.HtmlEncode(reason)}</code>\n" +
-                      (link.Length > 0
-                          ? $"👉 <a href=\"{link}\">Đăng nhập Google lại</a> để tiếp tục. Hệ thống sẽ tự chạy lại sau khi bạn đăng nhập."
-                          : "Hãy vào G-Ops Hub và đăng nhập Google lại để tiếp tục.");
-
+        await AlertGate.WaitAsync(ct);
         try
         {
-            await _notifications.SendNotificationAsync("🔑 Cần đăng nhập Google lại", message, "critical", ct);
-            if (user != null)
+            if (user.GoogleAuthAlertedAt.HasValue &&
+                DateTime.UtcNow - user.GoogleAuthAlertedAt.Value < AlertInterval)
             {
+                return;
+            }
+
+            var link = BuildReconnectUrl();
+            var message = "Các tác vụ tự động (dọn mail, đồng bộ ngân hàng, lịch, Drive) đã <b>tạm dừng</b> vì Google không còn cho phép truy cập.\n" +
+                          $"Lý do: <code>{System.Net.WebUtility.HtmlEncode(reason)}</code>\n" +
+                          (link.Length > 0
+                              ? $"👉 <a href=\"{link}\">Đăng nhập Google lại</a> để tiếp tục. Hệ thống sẽ tự chạy lại sau khi bạn đăng nhập."
+                              : "Hãy vào G-Ops Hub và đăng nhập Google lại để tiếp tục.");
+
+            try
+            {
+                await _notifications.SendNotificationAsync("🔑 Cần đăng nhập Google lại", message, "critical", ct);
                 user.GoogleAuthAlertedAt = DateTime.UtcNow;
                 await _userRepo.UpdateAsync(user, ct);
             }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to send Google re-authentication alert.");
+            }
         }
-        catch (Exception ex)
+        finally
         {
-            _logger.LogError(ex, "Failed to send Google re-authentication alert.");
+            AlertGate.Release();
         }
     }
 }

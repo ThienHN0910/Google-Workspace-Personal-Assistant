@@ -1,5 +1,6 @@
 import { ref, watch, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { buildTabLocation, resolveTabFromRoute } from './tabRouteHelpers.ts';
 
 /**
  * Keeps a view's active tab synchronized with clean nested paths (when `basePath` is given,
@@ -13,56 +14,31 @@ export function useTabRoute<T extends string>(
   const route = useRoute();
   const router = useRouter();
 
-  const normalize = (raw: unknown): T | null => {
-    const val = Array.isArray(raw) ? raw[0] : raw;
-    return typeof val === 'string' && (validTabs as readonly string[]).includes(val)
-      ? (val as T)
-      : null;
-  };
-
-  const targetPathFor = (tab: T): string => {
-    if (!basePath) return route.path;
-    return tab === defaultTab ? basePath : `${basePath}/${tab}`;
-  };
-
-  const resolveFromRoute = (): { tab: T; hasLegacyQuery: boolean } => {
-    const queryTab = normalize(route.query.tab);
-    if (queryTab) return { tab: queryTab, hasLegacyQuery: true };
-    const metaTab = normalize(route.meta?.tab);
-    return { tab: metaTab ?? defaultTab, hasLegacyQuery: false };
-  };
-
-  const initial = resolveFromRoute();
+  const initial = resolveTabFromRoute(validTabs, defaultTab, route);
   const activeTab = ref<T>(initial.tab) as Ref<T>;
 
   if (basePath && initial.hasLegacyQuery) {
-    const restQuery = { ...route.query };
-    delete restQuery.tab;
-    router.replace({ path: targetPathFor(initial.tab), query: restQuery });
+    router.replace(buildTabLocation(initial.tab, defaultTab, basePath, route.query));
   }
 
   watch(
     () => [route.path, route.meta?.tab, route.query.tab] as const,
     () => {
-      const next = resolveFromRoute();
+      const next = resolveTabFromRoute(validTabs, defaultTab, route);
       if (next.tab !== activeTab.value) {
         activeTab.value = next.tab;
       }
       if (basePath && next.hasLegacyQuery) {
-        const restQuery = { ...route.query };
-        delete restQuery.tab;
-        router.replace({ path: targetPathFor(next.tab), query: restQuery });
+        router.replace(buildTabLocation(next.tab, defaultTab, basePath, route.query));
       }
     }
   );
 
   watch(activeTab, (tab) => {
     if (basePath) {
-      const target = targetPathFor(tab);
-      if (route.path !== target || route.query.tab !== undefined) {
-        const restQuery = { ...route.query };
-        delete restQuery.tab;
-        router.replace({ path: target, query: restQuery });
+      const target = buildTabLocation(tab, defaultTab, basePath, route.query);
+      if (route.path !== target.path || route.query.tab !== undefined) {
+        router.replace(target);
       }
       return;
     }

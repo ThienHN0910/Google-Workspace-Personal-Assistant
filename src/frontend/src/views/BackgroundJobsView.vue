@@ -18,7 +18,7 @@
           <i class="pi" :class="(loadingJobs || loadingHistory) ? 'pi-spin pi-spinner' : 'pi-refresh'"></i>
           <span>Làm mới</span>
         </button>
-        <router-link to="/settings/jobs" class="btn-action btn-settings" title="Cấu hình chu kỳ thời gian">
+        <router-link to="/settings" class="btn-action btn-settings" title="Cấu hình chu kỳ thời gian">
           <i class="pi pi-cog"></i>
           <span>Cấu hình chu kỳ</span>
         </router-link>

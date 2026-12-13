@@ -73,18 +73,19 @@ public class DailyDigestJob
     public async Task<(string Title, string Body)> BuildAsync(DateTime utcNow, CancellationToken ct)
     {
         var start = VietnamTime.StartOfTodayUtc(utcNow);
+        var end = start.AddDays(1);
         var vnNow = VietnamTime.ToLocal(utcNow);
 
-        var cleanupRuns = await _cleanupLogs.FindAsync(x => x.ExecutedAt >= start, ct);
+        var cleanupRuns = await _cleanupLogs.FindAsync(x => x.ExecutedAt >= start && x.ExecutedAt < end, ct);
         var trashed = cleanupRuns.Sum(x => x.TotalTrashed);
-        var urgent = await _actionLogs.CountAsync(x => x.Action == "UrgentNotified" && x.ExecutedAt >= start, ct);
+        var urgent = await _actionLogs.CountAsync(x => x.Action == "UrgentNotified" && x.ExecutedAt >= start && x.ExecutedAt < end, ct);
 
         var pendingReviews = await _reviews.CountAsync(x => x.Status == CleanupReviewStatus.Pending, ct);
         var pendingDrafts = await _drafts.CountAsync(x => x.Status == DraftStatus.Pending, ct);
         var pendingSchedules = await _schedules.CountAsync(x => x.Status == ScheduleStatus.PendingConfirm, ct);
         var openAlerts = await _alerts.CountAsync(x => !x.IsResolved, ct);
 
-        var todayTx = await _transactions.FindAsync(x => x.CreatedAt >= start, ct);
+        var todayTx = await _transactions.FindAsync(x => x.TransactionDate >= start && x.TransactionDate < end, ct);
         var spent = todayTx.Where(x => x.TransactionType == TransactionType.Debit).Sum(x => x.Amount);
         var received = todayTx.Where(x => x.TransactionType == TransactionType.Credit).Sum(x => x.Amount);
 

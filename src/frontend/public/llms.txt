@@ -17,5 +17,5 @@
 
 ## Data & Security
 - Single-admin access control (`ADMIN_EMAIL`) with AES-encrypted Google OAuth tokens.
-- Automated 90-day TTL retention on operational logs (`cleanup_logs`, `email_action_logs`, `drive_audit_logs`).
+- Automated 30-day TTL retention on operational logs (`cleanup_logs`, `email_action_logs`, `drive_audit_logs`) and weekly pruning of resolved records >30 days.
 - Contact: hnt.vn.vn@gmail.com | Source: https://github.com/ThienHN0910/Google-Workspace-Personal-Assistant

@@ -62,19 +62,10 @@ public class AuthController : ControllerBase
     public IActionResult GoogleRedirect([FromQuery] string? returnUrl)
     {
         var redirectUri = GetOAuthRedirectUri();
-        string? state = null;
-        if (!string.IsNullOrEmpty(returnUrl) && Uri.TryCreate(returnUrl, UriKind.Absolute, out _))
-        {
-            state = returnUrl;
-        }
-        else
-        {
-            var referer = Request.Headers["Referer"].ToString();
-            if (!string.IsNullOrEmpty(referer) && Uri.TryCreate(referer, UriKind.Absolute, out var uri))
-            {
-                state = $"{uri.Scheme}://{uri.Authority}";
-            }
-        }
+        var candidate = !string.IsNullOrWhiteSpace(returnUrl)
+            ? returnUrl
+            : Request.Headers["Referer"].ToString();
+        var state = ResolveAllowedFrontendOrigin(candidate, _configuration);
 
         var url = _tokenService.GetAuthorizationUrl(redirectUri, state);
         return Redirect(url);
@@ -87,11 +78,7 @@ public class AuthController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> GoogleCallback([FromQuery] string code, [FromQuery] string? state, [FromQuery] string? error, CancellationToken ct)
     {
-        var frontendUrl = _configuration["FRONTEND_URL"] ?? "http://localhost:5173";
-        if (!string.IsNullOrEmpty(state) && Uri.TryCreate(state, UriKind.Absolute, out var stateUri))
-        {
-            frontendUrl = $"{stateUri.Scheme}://{stateUri.Authority}";
-        }
+        var frontendUrl = ResolveAllowedFrontendOrigin(state, _configuration);
 
         if (!string.IsNullOrEmpty(error))
         {
@@ -229,13 +216,26 @@ public class AuthController : ControllerBase
         if (string.IsNullOrEmpty(email))
             return Ok(ApiResponse<object>.Ok(new { IsConnected = false }));
 
+        if (_googleMonitor != null)
+        {
+            var health = await _googleMonitor.GetStatusAsync(ct);
+            return Ok(ApiResponse<object>.Ok(new
+            {
+                health.IsConnected,
+                health.ReauthRequired,
+                health.Error,
+                health.ErrorAt,
+                health.LastRefreshOkAt,
+                health.ReconnectUrl,
+                health.TokenExpiresAt
+            }));
+        }
+
         var user = await _userRepository.FindOneAsync(u => u.Email == email, ct);
         var isConnected = user != null
             && !string.IsNullOrEmpty(user.GoogleAccessToken)
             && !string.IsNullOrEmpty(user.GoogleRefreshToken)
             && !user.GoogleReauthRequired;
-
-        var health = _googleMonitor != null ? await _googleMonitor.GetStatusAsync(ct) : null;
 
         return Ok(ApiResponse<object>.Ok(new
         {
@@ -244,7 +244,7 @@ public class AuthController : ControllerBase
             Error = user?.GoogleAuthError,
             ErrorAt = user?.GoogleAuthErrorAt,
             LastRefreshOkAt = user?.GoogleLastRefreshOkAt,
-            ReconnectUrl = health?.ReconnectUrl,
+            ReconnectUrl = (string?)null,
             TokenExpiresAt = user?.GoogleTokenExpiresAt
         }));
     }
@@ -283,6 +283,41 @@ public class AuthController : ControllerBase
 
     private static bool IsLoopbackUri(string value)
         => Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.IsLoopback;
+
+    /// <summary>
+    /// Restricts OAuth redirect targets to configured FRONTEND_URL origins or loopback addresses
+    /// so an untrusted returnUrl/state parameter cannot hijack the one-time exchange code.
+    /// </summary>
+    [NonAction]
+    public static string ResolveAllowedFrontendOrigin(string? candidate, IConfiguration configuration)
+    {
+        var configuredOrigins = (configuration["FRONTEND_URL"] ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(u => Uri.TryCreate(u.TrimEnd('/'), UriKind.Absolute, out var parsed)
+                ? $"{parsed.Scheme}://{parsed.Authority}"
+                : null)
+            .Where(o => o != null)
+            .Cast<string>()
+            .ToList();
+
+        var fallbackOrigin = configuredOrigins.FirstOrDefault() ?? "http://localhost:5173";
+
+        if (string.IsNullOrWhiteSpace(candidate) ||
+            !Uri.TryCreate(candidate, UriKind.Absolute, out var candidateUri) ||
+            (candidateUri.Scheme != Uri.UriSchemeHttp && candidateUri.Scheme != Uri.UriSchemeHttps))
+        {
+            return fallbackOrigin;
+        }
+
+        var candidateOrigin = $"{candidateUri.Scheme}://{candidateUri.Authority}";
+        if (candidateUri.IsLoopback ||
+            configuredOrigins.Contains(candidateOrigin, StringComparer.OrdinalIgnoreCase))
+        {
+            return candidateOrigin;
+        }
+
+        return fallbackOrigin;
+    }
 
     private async Task<GoogleUserInfo?> GetGoogleUserInfoAsync(string accessToken, CancellationToken ct)
     {

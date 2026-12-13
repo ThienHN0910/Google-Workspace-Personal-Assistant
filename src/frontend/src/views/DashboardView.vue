@@ -126,7 +126,7 @@
       <div class="feed-section">
         <div class="feed-header-row">
           <h2>✨ Bản nháp AI chờ duyệt</h2>
-          <router-link to="/email?tab=drafts" class="sub-link">Tất cả</router-link>
+          <router-link to="/email/drafts" class="sub-link">Tất cả</router-link>
         </div>
         <div v-if="loadingQuickDrafts" class="empty-feed">
           <LoadingSpinner text="Đang tải bản nháp..." />

@@ -76,7 +76,7 @@
           <strong>Xử lý qua Gemini AI:</strong> Chỉ nội dung cần thiết (tiêu đề, người gửi, đoạn trích email) được gửi tới Google Gemini API để phân loại thư rác, trích xuất lịch hẹn, hoặc bóc tách giao dịch. Dữ liệu không được dùng để bán hoặc chia sẻ cho bên thứ ba.
         </li>
         <li>
-          <strong>Lưu giữ &amp; Tự động dọn log:</strong> Nhật ký vận hành (<code>cleanup_logs</code>, <code>email_action_logs</code>, <code>drive_audit_logs</code>) tự động hết hạn và được xóa sau <strong>90 ngày</strong>.
+          <strong>Lưu giữ &amp; Tự động dọn log:</strong> Nhật ký vận hành (<code>cleanup_logs</code>, <code>email_action_logs</code>, <code>drive_audit_logs</code>) và bản ghi đã xử lý xong tự động hết hạn hoặc được dọn dẹp sau <strong>30 ngày</strong>.
         </li>
         <li>
           <strong>Kênh thông báo:</strong> Tóm tắt vận hành và cảnh báo bảo mật chỉ gửi tới Telegram Bot / Discord Webhook do chính chủ sở hữu cấu hình.

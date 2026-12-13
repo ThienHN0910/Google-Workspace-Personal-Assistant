@@ -73,9 +73,9 @@
             </div>
             <div class="bento-content">
               <h3>Hangfire 24/7 Anti-Sleep</h3>
-              <p>6 tác vụ nền vận hành liên tục, kiểm tra sức khỏe Google OAuth mỗi ngày và tổng hợp báo cáo cuối ngày.</p>
+              <p>7 tác vụ nền vận hành liên tục, kiểm tra sức khỏe Google OAuth mỗi ngày, dọn DB định kỳ và tổng hợp báo cáo cuối ngày.</p>
               <div class="bento-meta">
-                <span class="pill-tag">6 Recurring Daemons</span>
+                <span class="pill-tag">7 Recurring Daemons</span>
                 <span class="pill-tag">Zero Sleep Keep-Alive</span>
               </div>
             </div>

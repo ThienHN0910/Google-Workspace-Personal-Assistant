@@ -149,7 +149,8 @@ const checkGoogleStatus = async () => {
 
 const reconnectGoogle = () => {
   const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1';
-  window.location.href = `${baseUrl}/auth/google-redirect`;
+  const returnUrl = encodeURIComponent(window.location.origin);
+  window.location.href = `${baseUrl}/auth/google-redirect?returnUrl=${returnUrl}`;
 };
 
 onMounted(() => {

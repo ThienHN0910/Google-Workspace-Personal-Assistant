@@ -23,9 +23,12 @@ public class NotificationService : INotificationService
         IConfiguration configuration,
         ILogger<NotificationService> logger,
         IHubContext<NotificationHub> hubContext,
-        IRepository<AppConfiguration>? configRepo = null)
+        IRepository<AppConfiguration>? configRepo = null,
+        HttpMessageHandler? httpMessageHandler = null)
     {
-        _httpClient = new HttpClient();
+        _httpClient = httpMessageHandler != null
+            ? new HttpClient(httpMessageHandler, disposeHandler: false)
+            : new HttpClient();
         _discordWebhookUrl = configuration["Alerting:DiscordWebhookUrl"] 
             ?? configuration["ALERTING__DISCORDWEBHOOKURL"] 
             ?? configuration["ALERTING_DISCORD_WEBHOOK_URL"];
@@ -37,7 +40,8 @@ public class NotificationService : INotificationService
     }
 
     // Same title+message pushed to Telegram/Discord at most once per window (stops 429/quota alert storms).
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> RecentExternalPushes = new();
+    private static readonly Dictionary<string, DateTime> RecentExternalPushes = new();
+    private static readonly object DedupeLock = new();
     private static readonly TimeSpan DedupeWindow = TimeSpan.FromHours(6);
 
     /// <summary>
@@ -51,15 +55,18 @@ public class NotificationService : INotificationService
         if (string.Equals(type, SilentType, StringComparison.OrdinalIgnoreCase)) return false;
 
         var now = DateTime.UtcNow;
-        foreach (var kv in RecentExternalPushes)
-        {
-            if (now - kv.Value > DedupeWindow) RecentExternalPushes.TryRemove(kv.Key, out _);
-        }
-
         var key = $"{type}|{title}|{message}";
-        if (RecentExternalPushes.TryGetValue(key, out var last) && now - last < DedupeWindow) return false;
-        RecentExternalPushes[key] = now;
-        return true;
+        lock (DedupeLock)
+        {
+            foreach (var expiredKey in RecentExternalPushes.Where(kv => now - kv.Value > DedupeWindow).Select(kv => kv.Key).ToList())
+            {
+                RecentExternalPushes.Remove(expiredKey);
+            }
+
+            if (RecentExternalPushes.TryGetValue(key, out var last) && now - last < DedupeWindow) return false;
+            RecentExternalPushes[key] = now;
+            return true;
+        }
     }
 
     /// <summary>Telegram-style HTML to Discord markdown.</summary>
@@ -184,7 +191,7 @@ public class NotificationService : INotificationService
                     _ => "ℹ️"
                 };
 
-                var formattedMessage = message.Contains("<b>") || message.Contains("<i>") || message.Contains("<code>")
+                var formattedMessage = message.Contains("<b>") || message.Contains("<i>") || message.Contains("<code>") || message.Contains("<a ")
                     ? message
                     : System.Net.WebUtility.HtmlEncode(message);
 

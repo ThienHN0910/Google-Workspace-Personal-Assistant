@@ -36,6 +36,7 @@ public class DbMaintenanceBackgroundJobTests
         var schedules = new List<ExtractedSchedule>
         {
             new() { Id = "s-stale-confirmed", Status = ScheduleStatus.Confirmed, StartTime = stale },
+            new() { Id = "s-stale-rejected", Status = ScheduleStatus.Rejected, StartTime = fresh, UpdatedAt = stale },
             new() { Id = "s-stale-pending", Status = ScheduleStatus.PendingConfirm, StartTime = stale },
             new() { Id = "s-fresh-confirmed", Status = ScheduleStatus.Confirmed, StartTime = fresh }
         };
@@ -66,9 +67,9 @@ public class DbMaintenanceBackgroundJobTests
 
         res.DraftsDeleted.Should().Be(1);
         res.ReviewsDeleted.Should().Be(1);
-        res.SchedulesDeleted.Should().Be(1);
+        res.SchedulesDeleted.Should().Be(2);
         res.AlertsDeleted.Should().Be(1);
-        res.TotalDeleted.Should().Be(4);
+        res.TotalDeleted.Should().Be(5);
 
         drafts.Select(x => x.Id).Should().BeEquivalentTo(new[] { "d-stale-pending", "d-fresh-sent" });
         reviews.Select(x => x.Id).Should().BeEquivalentTo(new[] { "r-stale-pending", "r-fresh-kept" });
@@ -77,7 +78,7 @@ public class DbMaintenanceBackgroundJobTests
 
         await notifications.Received(1).SendNotificationAsync(
             Arg.Any<string>(),
-            Arg.Is<string>(m => m.Contains("4")),
+            Arg.Is<string>(m => m.Contains("5")),
             "silent",
             Arg.Any<CancellationToken>());
         await configRepo.Received(1).CreateAsync(

@@ -17,6 +17,20 @@ public static class VietnamTime
         return DateTime.SpecifyKind(local.Date - Offset, DateTimeKind.Utc);
     }
 
+    /// <summary>Half-open UTC range [StartUtc, EndUtc) covering a Vietnam calendar month.</summary>
+    public static (DateTime StartUtc, DateTime EndUtc) MonthRangeUtc(int year, int month)
+    {
+        var monthStartVnAsUtc = new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc);
+        return (monthStartVnAsUtc - Offset, monthStartVnAsUtc.AddMonths(1) - Offset);
+    }
+
+    /// <summary>Half-open UTC range [StartUtc, EndUtc) for the current Vietnam calendar month.</summary>
+    public static (DateTime StartUtc, DateTime EndUtc) CurrentMonthRangeUtc(DateTime? utcNow = null)
+    {
+        var local = ToLocal(utcNow ?? DateTime.UtcNow);
+        return MonthRangeUtc(local.Year, local.Month);
+    }
+
     /// <summary>Parses "HH:mm" and returns a cron "m H * * *"; falls back to <paramref name="defaultTime"/> on bad input.</summary>
     public static string DailyCron(string? hhmm, string defaultTime = "19:00")
     {

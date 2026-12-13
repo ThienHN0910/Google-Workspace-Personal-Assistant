@@ -148,7 +148,7 @@ const selectedCalendarId = ref('primary');
 const upcomingEvents = ref<any[]>([]);
 const extractedSchedules = ref<any[]>([]);
 const pendingExtractedCount = computed(
-  () => extractedSchedules.value.filter(s => s.status !== 2 && s.status !== 0).length
+  () => extractedSchedules.value.filter(s => s.status === 1 || s.status === 'PendingConfirm').length
 );
 const selectedEvent = ref<any | null>(null);
 

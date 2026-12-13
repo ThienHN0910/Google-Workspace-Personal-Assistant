@@ -1,4 +1,6 @@
+using System.Linq.Expressions;
 using GOpsHub.Application.Common.Interfaces;
+using GOpsHub.Domain.Common;
 using GOpsHub.Domain.Entities;
 using GOpsHub.Domain.Enums;
 using GOpsHub.Domain.Interfaces;
@@ -57,45 +59,22 @@ public class DbMaintenanceBackgroundJob
         var now = DateTime.UtcNow;
         var cutoff = now - Retention;
 
-        var draftsCount = (int)await _drafts.CountAsync(
+        var draftsCount = await PruneAsync(_drafts,
             d => d.Status != DraftStatus.Pending &&
                  ((d.ProcessedAt != null && d.ProcessedAt < cutoff) ||
                   (d.ProcessedAt == null && d.UpdatedAt < cutoff)), ct);
-        if (draftsCount > 0)
-        {
-            await _drafts.DeleteManyAsync(
-                d => d.Status != DraftStatus.Pending &&
-                     ((d.ProcessedAt != null && d.ProcessedAt < cutoff) ||
-                      (d.ProcessedAt == null && d.UpdatedAt < cutoff)), ct);
-        }
 
-        var reviewsCount = (int)await _reviews.CountAsync(
+        var reviewsCount = await PruneAsync(_reviews,
             r => r.Status != CleanupReviewStatus.Pending && r.UpdatedAt < cutoff, ct);
-        if (reviewsCount > 0)
-        {
-            await _reviews.DeleteManyAsync(
-                r => r.Status != CleanupReviewStatus.Pending && r.UpdatedAt < cutoff, ct);
-        }
 
-        var schedulesCount = (int)await _schedules.CountAsync(
-            s => s.Status == ScheduleStatus.Confirmed && s.StartTime < cutoff, ct);
-        if (schedulesCount > 0)
-        {
-            await _schedules.DeleteManyAsync(
-                s => s.Status == ScheduleStatus.Confirmed && s.StartTime < cutoff, ct);
-        }
+        var schedulesCount = await PruneAsync(_schedules,
+            s => (s.Status == ScheduleStatus.Confirmed && s.StartTime < cutoff) ||
+                 (s.Status == ScheduleStatus.Rejected && s.UpdatedAt < cutoff), ct);
 
-        var alertsCount = (int)await _alerts.CountAsync(
+        var alertsCount = await PruneAsync(_alerts,
             a => a.IsResolved &&
                  ((a.ResolvedAt != null && a.ResolvedAt < cutoff) ||
                   (a.ResolvedAt == null && a.UpdatedAt < cutoff)), ct);
-        if (alertsCount > 0)
-        {
-            await _alerts.DeleteManyAsync(
-                a => a.IsResolved &&
-                     ((a.ResolvedAt != null && a.ResolvedAt < cutoff) ||
-                      (a.ResolvedAt == null && a.UpdatedAt < cutoff)), ct);
-        }
 
         var result = new DbMaintenanceResult(draftsCount, reviewsCount, schedulesCount, alertsCount);
         await SaveLastResultAsync(now, result, ct);
@@ -114,6 +93,19 @@ public class DbMaintenanceBackgroundJob
         }
 
         return result;
+    }
+
+    private static async Task<int> PruneAsync<T>(
+        IRepository<T> repo,
+        Expression<Func<T, bool>> predicate,
+        CancellationToken ct) where T : BaseEntity
+    {
+        var count = (int)await repo.CountAsync(predicate, ct);
+        if (count > 0)
+        {
+            await repo.DeleteManyAsync(predicate, ct);
+        }
+        return count;
     }
 
     private async Task SaveLastResultAsync(DateTime utcNow, DbMaintenanceResult result, CancellationToken ct)

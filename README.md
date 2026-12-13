@@ -3,7 +3,7 @@
 [![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![Vue 3](https://img.shields.io/badge/Vue.js-3.x-4FC08D?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Tests](https://img.shields.io/badge/Tests-135%2F135_Passing-brightgreen?logo=checkmarx&logoColor=white)](https://github.com/ThienHN0910/Google-Workspace-Personal-Assistant)
+[![Tests](https://img.shields.io/badge/Tests-248_Backend_%2B_14_Frontend_Passing-brightgreen?logo=checkmarx&logoColor=white)](https://github.com/ThienHN0910/Google-Workspace-Personal-Assistant)
 [![MongoDB Atlas](https://img.shields.io/badge/MongoDB-Atlas_M0-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
 [![Google Gemini AI](https://img.shields.io/badge/AI-Google_Gemini-8E75B2?logo=google&logoColor=white)](https://ai.google.dev/)
 [![Case Study](https://img.shields.io/badge/Case_Study-Portfolio-007ACC?style=flat-square&logo=vercel)](https://thienhn.io.vn/projects/google-workspace-personal-assistant)
@@ -101,7 +101,7 @@
 - **Visual Analytics**: Interactive progress bar, 200k marker, and breakdown by feature (`EmailReply`, `BankTelemetry`, `EmailCleanup`, `ScheduleExtractor`) in Settings and on the Dashboard.
 
 ### 🔔 Cyber-Cockpit UI & Real-Time Alerting (UC12)
-- **Modern Dark UI Design**: High-performance cyber-cockpit theme built with PrimeFlex and custom SCSS with 60fps hardware-accelerated animations.
+- **Modern Dark UI Design**: High-performance cyber-cockpit theme built with PrimeVue and custom SCSS with 60fps hardware-accelerated animations.
 - **Auto-Dismissing Toast Notifications**: Top-right toast notifications auto-dismiss after **4 seconds** for success/info alerts, while critical errors persist until acknowledged.
 - **Multi-Channel Alerts with low noise**: Only urgent events are pushed immediately to Telegram (HTML) and Discord (embeds): urgent emails, dangerous Drive files, Google re-login required, Gemini HTTP 429. Identical alerts are de-duplicated for 6 hours. Routine events (cleanup finished, mail awaiting review, new schedule, bank sync, TPM peak) use the `silent` type: they appear on the dashboard only and are summarised in the daily digest.
 - **Dynamic Runtime Settings**: Updates to Bot Tokens and Chat IDs made in the Settings UI take effect immediately in database configuration (`AppConfiguration`) without server reboot.
@@ -143,7 +143,7 @@
 │                    │                                      │
 │  ┌─────────────────┴───────────────────────────────┐     │
 │  │  Application Layer: Native CQRS Dispatcher      │     │
-│  │  Hangfire Recurring Engine (6 Jobs)             │     │
+│  │  Hangfire Recurring Engine (7 Jobs)             │     │
 │  └─────────────────┬───────────────────────────────┘     │
 │                    │                                      │
 │  ┌─────────────────┴───────────────────────────────┐     │
@@ -176,7 +176,7 @@
 |---|---|---|
 | **Backend Framework** | .NET 8 (ASP.NET Core Web API) | C# 12, Clean Architecture, Native Dependency Injection |
 | **Background Engine** | Hangfire with MongoStorage | Scheduled recurring automation (Email, Bank, Drive, Calendar) |
-| **Frontend Framework** | Vue 3 (Composition API) | TypeScript, Vite 5, SCSS, PrimeFlex, Pinia, Axios |
+| **Frontend Framework** | Vue 3 (Composition API) | TypeScript, Vite 8, SCSS, PrimeVue, Pinia, Axios |
 | **Database** | MongoDB Atlas | M0 Free Tier (NoSQL document store, encrypted tokens) |
 | **AI Integration** | Google Gemini API (`GeminiAIService`) | Email parsing, few-shot spam learning, draft creation, 250k quota |
 | **Google Workspace APIs** | Gmail, Calendar, Drive, Sheets, Tasks | OAuth2 Token Auto-Refresh, 401 Retry, Push Watch Notifications |
@@ -209,7 +209,7 @@ Google-Workspace-Personal-Assistant/
 │   │   ├── GOpsHub.Application/             # Native CQRS Commands, Queries & Services
 │   │   ├── GOpsHub.Infrastructure/          # Google APIs, AI, Mongo Repositories, Telegram ChatOps
 │   │   ├── GOpsHub.API/                     # Web API Controllers & SignalR Hubs
-│   │   └── GOpsHub.Tests/                   # 135 Unit & Integration Tests (100% pass)
+│   │   └── GOpsHub.Tests/                   # 248 Unit & Integration Tests (100% pass)
 │   │
 │   └── frontend/                            # 🎨 Vue 3 SPA Solution
 │       ├── public/                          # Static assets (robots.txt, sitemap.xml, favicon.svg)
@@ -268,11 +268,11 @@ npm run dev
 ### 4. Running Verification Tests
 
 ```bash
-# Run all backend unit tests (135 tests passing)
+# Run all backend unit tests (248 tests passing)
 dotnet test src/backend/GOpsHub.sln
 
-# Run frontend build and typecheck
-cd src/frontend && npm run build
+# Run frontend tests (14 tests passing), build and typecheck
+cd src/frontend && npm test && npm run build
 ```
 
 ---
