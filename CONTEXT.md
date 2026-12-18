@@ -30,7 +30,7 @@ _Avoid_: CriticalMail, AlertEmail
 
 
 **GoogleReauth**:
-The state where Google rejected the admin's refresh token (`invalid_grant`: revoked, or expired after 7 days while the OAuth app is in Testing). Stored as `AdminUser.GoogleReauthRequired`; Google-dependent jobs pause until the admin signs in again.
+The state where Google rejected the admin's refresh token (`invalid_grant`). Google-dependent jobs pause until the admin reconnects Google Workspace.
 _Avoid_: TokenExpired, LoginBroken
 
 **DailyDigest**:
@@ -38,5 +38,8 @@ The single evening Telegram/Discord summary (cleaned mail, day's income/expense,
 _Avoid_: DailyReport, SummaryPing
 
 **SilentNotification**:
-A notification of type `silent`: shown on the dashboard via SignalR only, never pushed to Telegram or Discord.
+A notification of type `silent`: shown to the admin on the dashboard via SignalR only.
 _Avoid_: LowPriorityAlert
+
+**Messenger Alert**:
+An optional private Facebook Page message that gives the owner an alert severity and a link to the GOpsHub dashboard. Delivery depends on the Page's messaging window with the owner.

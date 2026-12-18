@@ -237,7 +237,7 @@ onMounted(async () => {
       authStore.logout();
     }
   } else if (error) {
-    authStore.error = decodeURIComponent(error);
+    authStore.error = error;
     router.replace({ path: '/login', query: {} });
   } else if (authStore.isAuthenticated) {
     router.push('/dashboard');

@@ -21,28 +21,7 @@ Hệ thống G-Ops Hub là **dự án cá nhân** nên authentication được �
 
 ### 2.1 Admin Login Flow
 
-```
-Admin → [Login Page] → [Google Sign-In Button]
-                            │
-                            ▼
-                  [Google OAuth 2.0 Consent Screen]
-                  Scopes: openid, profile, email,
-                  gmail.modify, calendar.events,
-                  drive.file, spreadsheets
-                            │
-                            ▼
-                  [Backend: /api/v1/auth/google-callback]
-                  1. Verify Google ID Token
-                  2. Kiểm tra email === "hnt.vn.vn@gmail.com"
-                     → Nếu KHÔNG khớp → Reject (403 Forbidden)
-                     → Nếu khớp → Continue
-                  3. Lưu/cập nhật Google Refresh Token (encrypted)
-                  4. Issue JWT Access Token
-                            │
-                            ▼
-                  [Frontend: Store JWT in httpOnly cookie]
-                  → Redirect to Dashboard (full access)
-```
+Nút đăng nhập mở `GET /api/v1/auth/google-redirect` để xác thực tài khoản và xin quyền truy cập ngoại tuyến cho các tác vụ Google trong cùng một luồng. Backend chuyển trình duyệt tới hostname của callback đã đăng ký trước khi đặt cookie OAuth state và mở Google. Callback kiểm tra state dùng một lần rồi xác minh email Google với `ADMIN_EMAIL`. Callback lưu token đã mã hóa khi đủ quyền và có refresh token dùng được. Frontend đổi mã đăng nhập một lần lấy JWT và vào dashboard.
 
 ### 2.2 Anonymous Access
 
@@ -51,7 +30,7 @@ Anyone → [Truy cập G-Ops Hub URL]
               │
               ▼
          [Frontend SPA loads]
-         Không có JWT cookie → Anonymous mode
+         Không có JWT → Anonymous mode
               │
               ▼
          [Chỉ hiển thị public views]
@@ -66,7 +45,7 @@ Anyone → [Truy cập G-Ops Hub URL]
 |-------|----------|---------|---------|
 | JWT Access Token | 24 giờ | `localStorage` (`gopshub_token`) | API & SignalR authentication |
 | Google Access Token | 1 giờ | Server-side (AES encrypted in DB) | Google API calls |
-| Google Refresh Token | Vĩnh viễn (In production) / 7 ngày (Testing) | Server-side (AES encrypted in DB) | Renew Google Access Token |
+| Google Refresh Token | Có thể bị thu hồi hoặc hết hạn. External Testing thường giới hạn 7 ngày với các scope Workspace. | Server-side (AES encrypted in DB) | Renew Google Access Token |
 
 > JWT được trao đổi qua one-time code (`POST /api/v1/auth/exchange`, TTL 60 giây) sau Google OAuth callback; không dùng httpOnly cookie hay JWT Refresh Token. Khi Google Refresh Token bị thu hồi hoặc hết hạn 7 ngày (chế độ Testing), `AdminUser.GoogleReauthRequired` được bật, job Google tạm dừng và cảnh báo Telegram/Discord được gửi mỗi ngày 1 lần.
 
@@ -74,31 +53,7 @@ Anyone → [Truy cập G-Ops Hub URL]
 
 ## 3. Google OAuth Scopes
 
-```csharp
-public static class GoogleScopes
-{
-    // Base
-    public const string OpenId = "openid";
-    public const string Profile = "profile";
-    public const string Email = "email";
-    
-    // Gmail
-    public const string GmailModify = "https://www.googleapis.com/auth/gmail.modify";
-    
-    // Calendar
-    public const string CalendarEvents = "https://www.googleapis.com/auth/calendar.events";
-    
-    // Drive
-    public const string DriveFile = "https://www.googleapis.com/auth/drive.file";
-    public const string DriveReadonly = "https://www.googleapis.com/auth/drive.readonly";
-    
-    // Sheets
-    public const string Spreadsheets = "https://www.googleapis.com/auth/spreadsheets";
-    
-    // Docs (UC08 - future)
-    public const string DocsReadwrite = "https://www.googleapis.com/auth/documents";
-}
-```
+Kết nối Workspace bổ sung `gmail.modify`, `calendar`, `drive`, `spreadsheets` và `tasks` với tiền tố `https://www.googleapis.com/auth/`. DriveGuard cần quyền ghi để cách ly, di chuyển và khôi phục tệp trong Drive.
 
 ---
 

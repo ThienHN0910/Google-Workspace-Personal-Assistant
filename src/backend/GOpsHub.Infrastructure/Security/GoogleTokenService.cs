@@ -13,14 +13,10 @@ public class GoogleTokenService : IGoogleTokenService
     private readonly string _clientSecret;
     private readonly ILogger<GoogleTokenService> _logger;
 
-    // Scopes required for Gmail, Calendar, Drive, Sheets, Tasks
-    private static readonly string[] Scopes = new[]
+    private static readonly string[] IdentityScopes = ["openid", "email", "profile"];
+    private static readonly string[] WorkspaceScopes =
     {
-        "openid",
-        "email",
-        "profile",
         "https://www.googleapis.com/auth/gmail.modify",
-        "https://www.googleapis.com/auth/gmail.compose",
         "https://www.googleapis.com/auth/calendar",
         "https://www.googleapis.com/auth/drive",
         "https://www.googleapis.com/auth/spreadsheets",
@@ -37,14 +33,13 @@ public class GoogleTokenService : IGoogleTokenService
 
     public string GetAuthorizationUrl(string redirectUri, string? state = null)
     {
-        var scopeString = string.Join(" ", Scopes);
+        var scopeString = string.Join(" ", IdentityScopes.Concat(WorkspaceScopes));
         var url = "https://accounts.google.com/o/oauth2/v2/auth" +
             $"?client_id={Uri.EscapeDataString(_clientId)}" +
             $"&redirect_uri={Uri.EscapeDataString(redirectUri)}" +
             $"&response_type=code" +
             $"&scope={Uri.EscapeDataString(scopeString)}" +
-            $"&access_type=offline" +
-            $"&prompt=consent";
+            "&access_type=offline&prompt=consent";
 
         if (!string.IsNullOrEmpty(state))
         {
@@ -76,11 +71,14 @@ public class GoogleTokenService : IGoogleTokenService
 
         using var doc = JsonDocument.Parse(body);
         var root = doc.RootElement;
+        var scopes = root.TryGetProperty("scope", out var scope) ? scope.GetString() : null;
+        var granted = (scopes ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
 
         return new GoogleTokenResult
         {
             AccessToken = root.GetProperty("access_token").GetString() ?? "",
             RefreshToken = root.TryGetProperty("refresh_token", out var rt) ? rt.GetString() : null,
+            HasWorkspaceScopes = WorkspaceScopes.All(granted.Contains),
             ExpiresInSeconds = root.GetProperty("expires_in").GetInt32()
         };
     }

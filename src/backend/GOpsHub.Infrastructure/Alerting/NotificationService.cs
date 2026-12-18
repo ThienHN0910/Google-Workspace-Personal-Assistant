@@ -1,3 +1,5 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using GOpsHub.Application.Common.Interfaces;
@@ -11,7 +13,15 @@ namespace GOpsHub.Infrastructure.Alerting;
 
 public class NotificationService : INotificationService
 {
+    private static readonly HttpClient MessengerHttpClient = new(new HttpClientHandler { AllowAutoRedirect = false })
+    {
+        Timeout = TimeSpan.FromSeconds(8)
+    };
     private readonly HttpClient _httpClient;
+    private readonly HttpClient _messengerClient;
+    private readonly Uri? _messengerEndpoint;
+    private readonly Uri? _messengerDashboard;
+    private readonly string? _messengerSecret;
     private readonly string? _discordWebhookUrl;
     private readonly string? _telegramBotToken;
     private readonly string? _telegramChatId;
@@ -29,6 +39,7 @@ public class NotificationService : INotificationService
         _httpClient = httpMessageHandler != null
             ? new HttpClient(httpMessageHandler, disposeHandler: false)
             : new HttpClient();
+        _messengerClient = httpMessageHandler == null ? MessengerHttpClient : _httpClient;
         _discordWebhookUrl = configuration["Alerting:DiscordWebhookUrl"] 
             ?? configuration["ALERTING__DISCORDWEBHOOKURL"] 
             ?? configuration["ALERTING_DISCORD_WEBHOOK_URL"];
@@ -37,7 +48,31 @@ public class NotificationService : INotificationService
         _logger = logger;
         _hubContext = hubContext;
         _configRepo = configRepo;
+
+        if (bool.TryParse(configuration["Messenger:Enabled"], out var enabled) && enabled)
+        {
+            var endpoint = GetHttpsUri(configuration["Messenger:Endpoint"]);
+            var frontend = configuration["FRONTEND_URL"]?.Split(',')[0].Trim();
+            var dashboardOrigin = GetHttpsUri(frontend)?.GetLeftPart(UriPartial.Authority);
+            var secret = configuration["Messenger:SharedSecret"]?.Trim();
+            if (endpoint != null && dashboardOrigin != null && secret is { Length: >= 32 } && !secret.Any(char.IsWhiteSpace))
+            {
+                _messengerEndpoint = endpoint;
+                _messengerDashboard = new Uri(dashboardOrigin + "/dashboard");
+                _messengerSecret = secret;
+            }
+            else
+            {
+                _logger.LogWarning("Messenger alerting is enabled but its endpoint, shared secret or frontend URL is invalid.");
+            }
+        }
     }
+
+    private static Uri? GetHttpsUri(string? value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
+        && string.IsNullOrEmpty(uri.UserInfo) && string.IsNullOrEmpty(uri.Fragment) && string.IsNullOrEmpty(uri.Query)
+            ? uri
+            : null;
 
     // Same title+message pushed to Telegram/Discord at most once per window (stops 429/quota alert storms).
     private static readonly Dictionary<string, DateTime> RecentExternalPushes = new();
@@ -84,7 +119,7 @@ public class NotificationService : INotificationService
 
     public async Task SendNotificationAsync(string title, string message, string type, List<NotificationButtonRow>? buttons, CancellationToken ct = default)
     {
-        _logger.LogInformation("Notification [{Type}]: {Title} - {Message}", type, title, message);
+        _logger.LogInformation("Notification [{Type}] dispatched.", type);
 
         // 1. Broadcast via SignalR to all connected frontend clients
         try
@@ -104,6 +139,7 @@ public class NotificationService : INotificationService
 
         // Routine events stay on the dashboard; the daily digest summarises them for Telegram/Discord.
         if (!ShouldPushExternally(type, title, message)) return;
+        var messengerDelivery = SendMessengerAsync(type, ct);
 
         // 2. Resolve Dynamic Settings from Database (if available) with fallback to env
         string? discordWebhook = _discordWebhookUrl;
@@ -171,7 +207,9 @@ public class NotificationService : INotificationService
 
                 var json = JsonSerializer.Serialize(payload);
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
-                await _httpClient.PostAsync(discordWebhook, content, ct);
+                using var response = await _httpClient.PostAsync(discordWebhook, content, ct);
+                if (!response.IsSuccessStatusCode)
+                    _logger.LogWarning("Discord notification was rejected ({StatusCode}).", (int)response.StatusCode);
             }
             catch (Exception ex)
             {
@@ -230,12 +268,41 @@ public class NotificationService : INotificationService
                 var json = JsonSerializer.Serialize(payload);
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
                 var tgUrl = $"https://api.telegram.org/bot{tgBotToken}/sendMessage";
-                await _httpClient.PostAsync(tgUrl, content, ct);
+                using var response = await _httpClient.PostAsync(tgUrl, content, ct);
+                if (!response.IsSuccessStatusCode)
+                    _logger.LogWarning("Telegram notification was rejected ({StatusCode}).", (int)response.StatusCode);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to send Telegram notification.");
             }
+        }
+
+        await messengerDelivery;
+    }
+
+    private async Task SendMessengerAsync(string type, CancellationToken ct)
+    {
+        if (_messengerEndpoint == null || _messengerDashboard == null) return;
+
+        var alertType = type.ToLowerInvariant() switch
+        {
+            "warning" => "warning",
+            "critical" => "critical",
+            _ => "info"
+        };
+        using var request = new HttpRequestMessage(HttpMethod.Post, _messengerEndpoint);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _messengerSecret);
+        request.Content = JsonContent.Create(new { eventId = Guid.NewGuid(), type = alertType, url = _messengerDashboard.AbsoluteUri });
+        try
+        {
+            using var response = await _messengerClient.SendAsync(request, ct);
+            if (!response.IsSuccessStatusCode)
+                _logger.LogWarning("Messenger notification was rejected ({StatusCode}).", (int)response.StatusCode);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogWarning("Messenger notification request failed ({FailureType}).", ex.GetType().Name);
         }
     }
 }

@@ -4,12 +4,14 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { onMounted, watch } from 'vue';
 import Toast from 'primevue/toast';
 import { useToast } from 'primevue/usetoast';
-import { initSignalR, registerToastTrigger } from '@/services/notification.service';
+import { initSignalR, registerToastTrigger, stopSignalR } from '@/services/notification.service';
+import { useAuthStore } from '@/stores/auth.store';
 
 const toast = useToast();
+const authStore = useAuthStore();
 
 onMounted(() => {
   registerToastTrigger((payload) => {
@@ -20,7 +22,10 @@ onMounted(() => {
       life: payload.life ?? 4000,
     });
   });
-
-  initSignalR();
 });
+
+watch(() => authStore.token, async (token) => {
+  if (token) await initSignalR();
+  else await stopSignalR();
+}, { immediate: true });
 </script>

@@ -35,7 +35,7 @@ export const initSignalR = async () => {
     ? signalR.HttpTransportType.ServerSentEvents | signalR.HttpTransportType.LongPolling
     : signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.ServerSentEvents | signalR.HttpTransportType.LongPolling;
 
-  connection = new signalR.HubConnectionBuilder()
+  const hub = new signalR.HubConnectionBuilder()
     .withUrl('/hubs/notifications', {
       accessTokenFactory: () => localStorage.getItem('gopshub_token') || '',
       transport,
@@ -43,11 +43,13 @@ export const initSignalR = async () => {
     .withAutomaticReconnect([2000, 10000, 30000, 60000])
     .configureLogging(signalR.LogLevel.Warning)
     .build();
+  connection = hub;
 
-  connection.serverTimeoutInMilliseconds = 60000;
-  connection.keepAliveIntervalInMilliseconds = 15000;
+  hub.serverTimeoutInMilliseconds = 60000;
+  hub.keepAliveIntervalInMilliseconds = 15000;
 
-  connection.on('ReceiveNotification', (data: { title: string; message: string; type: string }) => {
+  hub.on('ReceiveNotification', (data: { title: string; message: string; type: string }) => {
+    if (connection !== hub) return;
     const severity =
       data.type === 'critical' ? 'error' :
       data.type === 'warning' ? 'warn' :
@@ -62,9 +64,17 @@ export const initSignalR = async () => {
   });
 
   try {
-    await connection.start();
-    console.log('[SignalR] Connected to NotificationHub');
+    await hub.start();
   } catch (err) {
-    console.warn('[SignalR] Initial connection failed (will retry automatically):', err);
+    if (connection === hub) {
+      connection = null;
+      console.warn('[SignalR] Initial connection failed:', err);
+    }
   }
+};
+
+export const stopSignalR = async () => {
+  const hub = connection;
+  connection = null;
+  await hub?.stop();
 };

@@ -77,7 +77,7 @@ GOOGLE_REDIRECT_URI=http://localhost:5000/api/v1/auth/google-callback
 ADMIN_EMAIL=hnt.vn.vn@gmail.com
 
 # AI
-GEMINI_API_KEY=your-gemini-api-key
+GEMINI_API_KEY=
 
 # Frontend URL (for CORS)
 FRONTEND_URL=http://localhost:5173
@@ -265,7 +265,16 @@ jobs:
 
 Symptom: jobs show `SUCCEEDED` but no mail is cleaned any more. Cause: Google answered `invalid_grant` when refreshing the access token. The most common reason is the OAuth consent screen being in **Testing** publishing status, where refresh tokens expire after **7 days**.
 
-- Permanent fix: Google Cloud Console → *APIs & Services → OAuth consent screen* → **Publish app** (status *In production*). Sensitive scopes will show an "unverified app" warning for personal use, which is fine for a single admin account.
+- Keep the existing Web application OAuth client. Use `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from that client and ensure `GOOGLE_REDIRECT_URI` matches a registered callback. If the client requests unverified sensitive or restricted scopes, Google may show a warning during sign-in.
 - **HTTPS redirect URI without MonsterASP SSL**: Because Vercel proxies `/api/*` over HTTPS to MonsterASP, `AuthController.ResolveOAuthRedirectUri` automatically uses `{FRONTEND_URL}/api/v1/auth/google-callback` (e.g. `https://gwpa.thienhn.io.vn/api/v1/auth/google-callback`) whenever `FRONTEND_URL` is `https://` and no `https://` `GOOGLE_REDIRECT_URI` is set. Register `https://gwpa.thienhn.io.vn/api/v1/auth/google-callback` under **Authorized redirect URIs** in Google Cloud Console.
-- What the app does now: the daily `google-token-health` job (08:00 Vietnam time) exchanges the refresh token for real. On failure it sends one Telegram/Discord alert per day with a re-login link, shows a red banner in the UI, and the Google jobs skip their runs (log line `skipped: Google connection needs re-authentication`) until you sign in again. Signing in clears the flag automatically.
+- The configured OAuth callback host must also forward `/api/v1/auth/google-continue` to GOpsHub. The sign-in route redirects to that host before setting the OAuth state cookie. Use the frontend HTTPS proxy in production.
+- The daily `google-token-health` job (08:00 Vietnam time) checks the refresh token. On failure it sends a reconnect link and Google-dependent jobs wait for Workspace access. Sign in again to restore access, then check the connection status or run the token health job.
 - Required environment variables for the alert link: `BACKEND_URL` and `FRONTEND_URL`.
+
+## Optional Messenger alerts
+
+Use the existing BotFacebook Node deployment. On that deployment set `GopsHub__SharedSecret` to a random secret of at least 32 characters and `GopsHub__OwnerPsid` to the ID returned by `/me` in a direct chat with the Page. The bot also uses its existing MongoDB connection, `Facebook__PageId`, `Facebook__PageAccessToken` and `Facebook__AppSecret`. Configure a valid Facebook App Secret before deploying the updated webhook, which requires an authenticated Meta event.
+
+On GOpsHub set `Messenger__Endpoint=https://<bot-backend-host>/api/internal/gopshub/alerts` and set `Messenger__SharedSecret` to the same secret. The first origin in `FRONTEND_URL` must be the HTTPS web app. Set `Messenger__Enabled=true` when the bot deployment is ready.
+
+After both deployments, send the Page a direct message from the configured PSID to open the 24-hour Meta window. Trigger a normal external alert to verify delivery. Messenger receives the severity and a dashboard link. If the recipient's window is closed, the bot skips the alert and Telegram and Discord remain the delivery channels. Set `Messenger__Enabled=false` to disable Messenger delivery.

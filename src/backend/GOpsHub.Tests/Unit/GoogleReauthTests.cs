@@ -7,6 +7,10 @@ using GOpsHub.Application.Features.EmailOps;
 using GOpsHub.Domain.Entities;
 using GOpsHub.Domain.Interfaces;
 using GOpsHub.Infrastructure.GoogleApis;
+using GOpsHub.Infrastructure.Security;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -162,7 +166,7 @@ public class GoogleReauthTests
     }
 
     [Fact]
-    public void GoogleRedirect_IgnoresUntrustedReturnUrl_AndAllowsConfiguredFrontendOrLoopback()
+    public void GoogleRedirect_BindsOpaqueStateToBrowser()
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -187,11 +191,16 @@ public class GoogleReauthTests
             HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext()
         };
 
-        controller.GoogleRedirect("https://evil.example/steal");
-        capturedState.Should().Be("https://gwpa.thienhn.io.vn");
+        var firstRedirect = (RedirectResult)controller.GoogleRedirect("https://evil.example/steal");
+        var continuation = new Uri(firstRedirect.Url);
+        continuation.Host.Should().Be("gwpa.thienhn.io.vn");
+        continuation.AbsolutePath.Should().Be("/api/v1/auth/google-continue");
+        controller.Response.Headers.SetCookie.ToString().Should().BeEmpty();
 
-        controller.GoogleRedirect("http://localhost:5173/dashboard");
-        capturedState.Should().Be("http://localhost:5173");
+        controller.GoogleContinue(QueryHelpers.ParseQuery(continuation.Query)["returnUrl"].ToString());
+        capturedState.Should().MatchRegex("^[A-F0-9]{64}$");
+        controller.Response.Headers.SetCookie.ToString().Should().Contain(capturedState!)
+            .And.Contain("httponly").And.Contain("secure").And.Contain("samesite=lax");
     }
 
     [Fact]
@@ -210,6 +219,10 @@ public class GoogleReauthTests
             Substitute.For<ITokenEncryptionService>(),
             config);
 
+        controller.ControllerContext = new Microsoft.AspNetCore.Mvc.ControllerContext
+        {
+            HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext()
+        };
         var result = await controller.GoogleCallback(
             code: "dummy",
             state: "https://evil.example/phish",
@@ -218,5 +231,101 @@ public class GoogleReauthTests
 
         result.Should().NotBeNull();
         result!.Url.Should().StartWith("https://gwpa.thienhn.io.vn/login?error=");
+    }
+
+    [Fact]
+    public void GoogleAuthorizationUrl_RequestsIdentityAndOfflineWorkspaceAccessTogether()
+    {
+        var config = new ConfigurationBuilder().Build();
+        var service = new GoogleTokenService(config, Substitute.For<ILogger<GoogleTokenService>>());
+        const string callback = "https://gopshub.example/api/v1/auth/google-callback";
+        var connect = QueryHelpers.ParseQuery(new Uri(service.GetAuthorizationUrl(callback, "test-state")).Query);
+
+        connect["access_type"].ToString().Should().Be("offline");
+        connect["prompt"].ToString().Should().Be("consent");
+        connect["scope"].ToString().Split(' ').Should().Contain([
+            "openid", "email", "profile", "https://www.googleapis.com/auth/drive",
+            "https://www.googleapis.com/auth/gmail.modify"
+        ]);
+    }
+
+    [Theory]
+    [InlineData(false, "new-refresh", false, false)]
+    [InlineData(true, null, true, false)]
+    [InlineData(true, null, false, false)]
+    [InlineData(true, null, false, true)]
+    [InlineData(true, "new-refresh", true, true)]
+    public async Task GoogleCallback_SignsInAndUpdatesWorkspaceCredentialsTogether(
+        bool hasScopes, string? refreshToken, bool requiresReauth, bool keyRotated)
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["FRONTEND_URL"] = "https://gopshub.example",
+            ["ADMIN_EMAIL"] = "owner@example.com"
+        }).Build();
+        var tokens = Substitute.For<IGoogleTokenService>();
+        var googleUrl = "https://accounts.google.com/o/oauth2/v2/auth?state=";
+        tokens.GetAuthorizationUrl(Arg.Any<string>(), Arg.Any<string>())
+            .Returns(call => googleUrl + call.ArgAt<string>(1));
+        tokens.ExchangeCodeAsync("authorization-code", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new GoogleTokenResult
+            {
+                AccessToken = "new-access",
+                RefreshToken = refreshToken,
+                HasWorkspaceScopes = hasScopes,
+                ExpiresInSeconds = 3600
+            });
+        var user = new AdminUser
+        {
+            Email = "owner@example.com",
+            GoogleId = "owner-sub",
+            GoogleAccessToken = "existing-access",
+            GoogleRefreshToken = "existing-refresh",
+            GoogleReauthRequired = requiresReauth
+        };
+        var repository = Substitute.For<IRepository<AdminUser>>();
+        repository.FindOneAsync(Arg.Any<Expression<Func<AdminUser, bool>>>(), Arg.Any<CancellationToken>()).Returns(user);
+        var jwt = Substitute.For<IJwtService>();
+        jwt.GenerateToken(user).Returns("session-jwt");
+        var encryption = Substitute.For<ITokenEncryptionService>();
+        encryption.Encrypt(Arg.Any<string>()).Returns(call => $"encrypted-{call.Arg<string>()}");
+        encryption.Decrypt("existing-refresh").Returns(_ => keyRotated
+            ? throw new System.Security.Cryptography.CryptographicException()
+            : "usable-refresh");
+        using var google = new HttpClient(new VerifiedGoogleUserInfoHandler());
+        var controller = new AuthController(Substitute.For<GOpsHub.Application.Common.CQRS.IDispatcher>(),
+            tokens, repository, jwt, encryption, config, httpClient: google)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+
+        var start = (RedirectResult)controller.GoogleContinue(null);
+        var state = QueryHelpers.ParseQuery(new Uri(start.Url).Query)["state"].ToString();
+        controller.Request.Headers.Cookie = "gwpa_google_oauth=" + state;
+        var result = (RedirectResult)await controller.GoogleCallback("authorization-code", state, null, CancellationToken.None);
+
+        var connected = hasScopes && (refreshToken != null || (!requiresReauth && !keyRotated));
+        user.GoogleAccessToken.Should().Be(connected ? "encrypted-new-access" : "existing-access");
+        user.GoogleRefreshToken.Should().Be(connected && refreshToken != null ? "encrypted-new-refresh" : "existing-refresh");
+        user.GoogleReauthRequired.Should().Be(!connected && requiresReauth);
+        await repository.Received(connected ? 1 : 0).UpdateAsync(user, Arg.Any<CancellationToken>());
+        result.Url.Should().StartWith(connected
+            ? "https://gopshub.example/login?code="
+            : "https://gopshub.example/login?error=");
+
+        var replay = (RedirectResult)await controller.GoogleCallback("authorization-code", state, null, CancellationToken.None);
+        replay.Url.Should().StartWith("https://gopshub.example/login?error=");
+        await tokens.Received(1).ExchangeCodeAsync("authorization-code", Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    private sealed class VerifiedGoogleUserInfoHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent("""
+                    {"email":"owner@example.com","email_verified":true,"sub":"owner-sub","name":"Owner"}
+                    """)
+            });
     }
 }

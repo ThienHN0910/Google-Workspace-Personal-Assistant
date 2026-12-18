@@ -27,5 +27,6 @@ public class GoogleTokenResult
 {
     public string AccessToken { get; set; } = string.Empty;
     public string? RefreshToken { get; set; }
+    public bool HasWorkspaceScopes { get; set; }
     public int ExpiresInSeconds { get; set; }
 }

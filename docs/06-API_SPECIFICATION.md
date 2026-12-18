@@ -31,10 +31,13 @@
 ```
 
 ### `GET /api/v1/auth/google-redirect?returnUrl=<frontend>` (anonymous)
-Chuyển hướng sang màn hình consent của Google (`access_type=offline`, `prompt=consent`). `returnUrl` là origin frontend sẽ nhận kết quả.
+Chuyển trình duyệt tới `/api/v1/auth/google-continue` trên hostname của callback đã đăng ký. `returnUrl` là origin frontend được phép nhận kết quả.
+
+### `GET /api/v1/auth/google-continue` (anonymous)
+Đặt cookie OAuth state và chuyển hướng sang Google với `access_type=offline` và `prompt=consent`.
 
 ### `GET /api/v1/auth/google-callback` (anonymous)
-Google gọi về với `code`; backend đổi lấy access/refresh token, mã hoá lưu vào `AdminUser`, **xoá cờ `googleReauthRequired`**, rồi redirect về `{frontend}/login?code=<one-time>`.
+Google gọi về với `code` và `state`. Backend kiểm tra state dùng một lần khớp với cookie, xác minh tài khoản admin và quyền Workspace, rồi lưu token đã mã hóa, xóa cờ `googleReauthRequired` và chuyển về `{frontend}/login?code=<one-time>`.
 
 ### `POST /api/v1/auth/exchange` (anonymous)
 Đổi `code` dùng một lần (60 giây) lấy JWT nội bộ. (Không có endpoint `refresh`/`logout`: JWT hết hạn thì đăng nhập lại.)

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json;
 using FluentAssertions;
@@ -16,23 +17,30 @@ public class NotificationServiceTests
 {
     private sealed class RecordingHttpHandler : HttpMessageHandler
     {
-        public List<(Uri? Url, string Body)> Requests { get; } = new();
+        public ConcurrentQueue<(Uri? Url, string Body, string? Authorization)> Requests { get; } = new();
+        public Func<string?, Task>? BeforeResponse { get; init; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var body = request.Content != null ? await request.Content.ReadAsStringAsync(cancellationToken) : string.Empty;
-            Requests.Add((request.RequestUri, body));
+            Requests.Enqueue((request.RequestUri, body, request.Headers.Authorization?.ToString()));
+            if (BeforeResponse != null) await BeforeResponse(request.RequestUri?.Host);
             return new HttpResponseMessage(HttpStatusCode.OK);
         }
     }
 
-    private static (NotificationService Service, IClientProxy ClientProxy, RecordingHttpHandler Http) CreateService()
+    private static (NotificationService Service, IClientProxy ClientProxy, RecordingHttpHandler Http) CreateService(
+        bool enableMessenger = false, RecordingHttpHandler? handler = null)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Alerting:DiscordWebhookUrl"] = "https://discord.example/webhook",
             ["Telegram:BotToken"] = "bot-token",
-            ["Telegram:ChatId"] = "12345"
+            ["Telegram:ChatId"] = "12345",
+            ["Messenger:Enabled"] = enableMessenger.ToString(),
+            ["Messenger:Endpoint"] = "https://bot.example/api/internal/gopshub/alerts",
+            ["Messenger:SharedSecret"] = new string('x', 32),
+            ["FRONTEND_URL"] = "https://gopshub.example"
         }).Build();
 
         var clientProxy = Substitute.For<IClientProxy>();
@@ -41,7 +49,7 @@ public class NotificationServiceTests
         var hub = Substitute.For<IHubContext<NotificationHub>>();
         hub.Clients.Returns(clients);
 
-        var http = new RecordingHttpHandler();
+        var http = handler ?? new RecordingHttpHandler();
         var service = new NotificationService(
             config,
             Substitute.For<ILogger<NotificationService>>(),
@@ -50,6 +58,59 @@ public class NotificationServiceTests
             httpMessageHandler: http);
 
         return (service, clientProxy, http);
+    }
+
+    [Fact]
+    public async Task SendNotificationAsync_MessengerStartsWhileDiscordIsPending()
+    {
+        var discordStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseDiscord = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var messengerStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handler = new RecordingHttpHandler
+        {
+            BeforeResponse = host =>
+            {
+                if (host == "discord.example")
+                {
+                    discordStarted.TrySetResult();
+                    return releaseDiscord.Task;
+                }
+                if (host == "bot.example") messengerStarted.TrySetResult();
+                return Task.CompletedTask;
+            }
+        };
+        var (service, _, _) = CreateService(enableMessenger: true, handler: handler);
+        var delivery = service.SendNotificationAsync($"Alert-{Guid.NewGuid():N}", "Notification", "warning");
+        try
+        {
+            await discordStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+            await messengerStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        }
+        finally
+        {
+            releaseDiscord.TrySetResult();
+            await delivery;
+        }
+    }
+
+    [Fact]
+    public async Task SendNotificationAsync_EnabledMessengerSendsOnlyAlertTypeAndDashboardLink()
+    {
+        var (service, _, http) = CreateService(enableMessenger: true);
+        var title = $"Private email subject {Guid.NewGuid():N}";
+        await service.SendNotificationAsync(title, "Private financial data", "warning");
+        await service.SendNotificationAsync(title, "Private financial data", "warning");
+        await service.SendNotificationAsync("Routine activity", "Private note", "silent");
+
+        var request = http.Requests.Single(r => r.Url!.Host == "bot.example");
+        request.Authorization.Should().Be($"Bearer {new string('x', 32)}");
+        using var payload = JsonDocument.Parse(request.Body);
+        payload.RootElement.EnumerateObject().Select(p => p.Name).Should()
+            .BeEquivalentTo(["eventId", "type", "url"]);
+        payload.RootElement.GetProperty("eventId").GetGuid().Should().NotBeEmpty();
+        payload.RootElement.GetProperty("type").GetString().Should().Be("warning");
+        payload.RootElement.GetProperty("url").GetString().Should().Be("https://gopshub.example/dashboard");
+        http.Requests.Should().HaveCount(3);
     }
 
     [Fact]

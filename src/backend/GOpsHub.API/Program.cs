@@ -242,7 +242,8 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.MapControllers();
-app.MapHub<GOpsHub.Infrastructure.Alerting.NotificationHub>("/hubs/notifications");
+app.MapHub<GOpsHub.Infrastructure.Alerting.NotificationHub>("/hubs/notifications")
+    .RequireAuthorization(new Microsoft.AspNetCore.Authorization.AuthorizeAttribute { Roles = "Admin" });
 
 app.Run();
 

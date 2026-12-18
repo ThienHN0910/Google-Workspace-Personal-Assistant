@@ -108,10 +108,10 @@
       <div v-if="googleReauth" class="google-reauth-banner" role="alert">
         <i class="pi pi-exclamation-triangle"></i>
         <div class="banner-text">
-          <strong>Google cần đăng nhập lại.</strong>
-          Các tác vụ tự động (dọn mail, đồng bộ ngân hàng, lịch, Drive) đang tạm dừng cho đến khi bạn kết nối lại.
+          <strong>Cần kết nối Google Workspace.</strong>
+          Các tác vụ tự động (dọn mail, đồng bộ ngân hàng, lịch, Drive) đang tạm dừng cho đến khi bạn cấp quyền.
         </div>
-        <button type="button" class="banner-btn" @click="reconnectGoogle">Kết nối lại Google</button>
+        <button type="button" class="banner-btn" @click="connectGoogleWorkspace">Kết nối Google Workspace</button>
       </div>
       <router-view />
     </main>
@@ -123,6 +123,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useAuthStore } from '@/stores/auth.store';
 import { useRouter } from 'vue-router';
 import api from '@/services/api.service';
+import { connectGoogleWorkspace } from '@/utils/googleConnection';
 
 const authStore = useAuthStore();
 const router = useRouter();
@@ -145,12 +146,6 @@ const checkGoogleStatus = async () => {
   } catch {
     // Network/401 problems are handled elsewhere; never block the layout on this check.
   }
-};
-
-const reconnectGoogle = () => {
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1';
-  const returnUrl = encodeURIComponent(window.location.origin);
-  window.location.href = `${baseUrl}/auth/google-redirect?returnUrl=${returnUrl}`;
 };
 
 onMounted(() => {

@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text.Json.Serialization;
 using GOpsHub.Application.Common;
 using GOpsHub.Application.Common.CQRS;
 using GOpsHub.Application.Common.Interfaces;
@@ -15,8 +18,12 @@ namespace GOpsHub.API.Controllers;
 [Route("api/v1/[controller]")]
 public class AuthController : ControllerBase
 {
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (string Jwt, DateTime ExpiresAt)> _exchangeCodes = new();
-    private static readonly HttpClient _httpClient = new();
+    private const string OAuthCookie = "gwpa_google_oauth";
+    private static readonly TimeSpan OAuthLifetime = TimeSpan.FromMinutes(10);
+    private static readonly ConcurrentDictionary<string, OAuthAttempt> OAuthAttempts = new();
+    private static readonly ConcurrentDictionary<string, (string Jwt, DateTime ExpiresAt)> _exchangeCodes = new();
+    private static readonly HttpClient GoogleUserInfoClient = new();
+    private readonly HttpClient _httpClient;
     private readonly IDispatcher _dispatcher;
     private readonly IGoogleTokenService _tokenService;
     private readonly IRepository<AdminUser> _userRepository;
@@ -32,7 +39,8 @@ public class AuthController : ControllerBase
         IJwtService jwtService,
         ITokenEncryptionService encryptionService,
         IConfiguration configuration,
-        IGoogleConnectionMonitor? googleMonitor = null)
+        IGoogleConnectionMonitor? googleMonitor = null,
+        HttpClient? httpClient = null)
     {
         _googleMonitor = googleMonitor;
         _dispatcher = dispatcher;
@@ -41,6 +49,7 @@ public class AuthController : ControllerBase
         _jwtService = jwtService;
         _encryptionService = encryptionService;
         _configuration = configuration;
+        _httpClient = httpClient ?? GoogleUserInfoClient;
     }
 
     /// <summary>
@@ -55,20 +64,32 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Step 1: Redirect user to Google OAuth consent screen
+    /// Sign in with Google and authorize Workspace for background jobs.
     /// </summary>
     [HttpGet("google-redirect")]
     [AllowAnonymous]
     public IActionResult GoogleRedirect([FromQuery] string? returnUrl)
     {
-        var redirectUri = GetOAuthRedirectUri();
-        var candidate = !string.IsNullOrWhiteSpace(returnUrl)
-            ? returnUrl
-            : Request.Headers["Referer"].ToString();
-        var state = ResolveAllowedFrontendOrigin(candidate, _configuration);
+        var origin = ResolveAllowedFrontendOrigin(returnUrl ?? Request.Headers.Referer.ToString(), _configuration);
+        var callbackOrigin = new Uri(GetOAuthRedirectUri()).GetLeftPart(UriPartial.Authority);
+        // Set the OAuth cookie on the callback's public host, including when the login started through another host.
+        return Redirect($"{callbackOrigin}/api/v1/auth/google-continue?returnUrl={Uri.EscapeDataString(origin)}");
+    }
 
-        var url = _tokenService.GetAuthorizationUrl(redirectUri, state);
-        return Redirect(url);
+    [HttpGet("google-continue")]
+    [AllowAnonymous]
+    public IActionResult GoogleContinue([FromQuery] string? returnUrl)
+    {
+        var origin = ResolveAllowedFrontendOrigin(returnUrl, _configuration);
+        var state = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        var now = DateTime.UtcNow;
+        foreach (var entry in OAuthAttempts)
+            if (entry.Value.ExpiresAt <= now)
+                OAuthAttempts.TryRemove(entry.Key, out _);
+
+        OAuthAttempts[state] = new OAuthAttempt(origin, now.Add(OAuthLifetime));
+        Response.Cookies.Append(OAuthCookie, state, GetOAuthCookieOptions());
+        return Redirect(_tokenService.GetAuthorizationUrl(GetOAuthRedirectUri(), state));
     }
 
     /// <summary>
@@ -76,13 +97,20 @@ public class AuthController : ControllerBase
     /// </summary>
     [HttpGet("google-callback")]
     [AllowAnonymous]
-    public async Task<IActionResult> GoogleCallback([FromQuery] string code, [FromQuery] string? state, [FromQuery] string? error, CancellationToken ct)
+    public async Task<IActionResult> GoogleCallback([FromQuery] string? code, [FromQuery] string? state, [FromQuery] string? error, CancellationToken ct)
     {
-        var frontendUrl = ResolveAllowedFrontendOrigin(state, _configuration);
-
-        if (!string.IsNullOrEmpty(error))
+        if (string.IsNullOrEmpty(state) || !string.Equals(state, Request.Cookies[OAuthCookie], StringComparison.Ordinal)
+            || !OAuthAttempts.TryRemove(state, out var attempt) || attempt.ExpiresAt <= DateTime.UtcNow)
         {
-            return Redirect($"{frontendUrl}/login?error={Uri.EscapeDataString(error)}");
+            return RedirectWithError(ResolveAllowedFrontendOrigin(null, _configuration),
+                "Phiên xác thực Google đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.");
+        }
+        Response.Cookies.Delete(OAuthCookie, GetOAuthCookieOptions());
+        var frontendUrl = attempt.FrontendOrigin;
+
+        if (!string.IsNullOrEmpty(error) || string.IsNullOrEmpty(code))
+        {
+            return RedirectWithError(frontendUrl, "Bạn chưa hoàn tất xác thực Google.");
         }
 
         try
@@ -92,19 +120,22 @@ public class AuthController : ControllerBase
 
             // Get user info from Google
             var userInfo = await GetGoogleUserInfoAsync(tokenResult.AccessToken, ct);
-            if (userInfo == null)
+            if (userInfo == null || !userInfo.EmailVerified || string.IsNullOrWhiteSpace(userInfo.Sub))
             {
-                return Redirect($"{frontendUrl}/login?error=Không thể lấy thông tin người dùng.");
+                return RedirectWithError(frontendUrl, "Không thể xác minh tài khoản Google.");
             }
 
             var adminEmail = AdminAccount.ResolveEmail(_configuration);
             if (!AdminAccount.IsAdmin(userInfo.Email, _configuration))
             {
-                return Redirect($"{frontendUrl}/login?error=Tài khoản {userInfo.Email} không có quyền truy cập.");
+                return RedirectWithError(frontendUrl, "Tài khoản Google này không có quyền truy cập.");
             }
 
-            // Find or create admin user
+            if (!tokenResult.HasWorkspaceScopes)
+                return RedirectWithError(frontendUrl, "Google chưa cấp đủ quyền. Hãy đăng nhập lại và cấp đủ quyền.");
+
             var user = await _userRepository.FindOneAsync(u => u.Email == adminEmail, ct);
+            var isNew = user == null;
             if (user == null)
             {
                 user = new AdminUser
@@ -114,17 +145,25 @@ public class AuthController : ControllerBase
                     AvatarUrl = userInfo.Picture,
                     GoogleId = userInfo.Sub,
                 };
-                await _userRepository.CreateAsync(user, ct);
+            }
+            else if (!string.IsNullOrEmpty(user.GoogleId) && user.GoogleId != userInfo.Sub)
+            {
+                return RedirectWithError(frontendUrl, "Tài khoản Google này không khớp với tài khoản đã đăng ký.");
             }
 
-            // Save encrypted tokens
-            user.GoogleAccessToken = _encryptionService.Encrypt(tokenResult.AccessToken);
-            if (!string.IsNullOrEmpty(tokenResult.RefreshToken))
+            if (string.IsNullOrWhiteSpace(tokenResult.RefreshToken))
+            {
+                if (user.GoogleReauthRequired || !CanReadRefreshToken(user.GoogleRefreshToken))
+                    return RedirectWithError(frontendUrl, "Google chưa cấp quyền truy cập ngoại tuyến. Hãy đăng nhập lại.");
+            }
+            else
             {
                 user.GoogleRefreshToken = _encryptionService.Encrypt(tokenResult.RefreshToken);
             }
+
+            user.GoogleId = userInfo.Sub;
+            user.GoogleAccessToken = _encryptionService.Encrypt(tokenResult.AccessToken);
             user.GoogleTokenExpiresAt = DateTime.UtcNow.AddSeconds(tokenResult.ExpiresInSeconds);
-            // Fresh interactive sign-in: whatever was wrong with the old refresh token is now resolved.
             user.GoogleReauthRequired = false;
             user.GoogleAuthError = null;
             user.GoogleAuthErrorAt = null;
@@ -134,7 +173,10 @@ public class AuthController : ControllerBase
             user.AvatarUrl = userInfo.Picture;
             user.LastLoginAt = DateTime.UtcNow;
 
-            await _userRepository.UpdateAsync(user, ct);
+            if (isNew)
+                await _userRepository.CreateAsync(user, ct);
+            else
+                await _userRepository.UpdateAsync(user, ct);
 
             // Generate internal JWT
             var jwt = _jwtService.GenerateToken(user);
@@ -156,11 +198,40 @@ public class AuthController : ControllerBase
             // Redirect to frontend with one-time exchange code
             return Redirect($"{frontendUrl}/login?code={exchangeCode}");
         }
-        catch (Exception ex)
+        catch (Exception) when (!ct.IsCancellationRequested)
         {
-            return Redirect($"{frontendUrl}/login?error={Uri.EscapeDataString(ex.Message)}");
+            return RedirectWithError(frontendUrl, "Không thể hoàn tất xác thực Google. Vui lòng thử lại.");
         }
     }
+
+    private bool CanReadRefreshToken(string? encryptedToken)
+    {
+        if (string.IsNullOrWhiteSpace(encryptedToken)) return false;
+
+        try
+        {
+            return !string.IsNullOrWhiteSpace(_encryptionService.Decrypt(encryptedToken));
+        }
+        catch (Exception ex) when (ex is CryptographicException or FormatException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private CookieOptions GetOAuthCookieOptions() => new()
+    {
+        HttpOnly = true,
+        Secure = new Uri(GetOAuthRedirectUri()).Scheme == Uri.UriSchemeHttps,
+        SameSite = SameSiteMode.Lax,
+        Path = "/api/v1/auth",
+        MaxAge = OAuthLifetime,
+        IsEssential = true
+    };
+
+    private IActionResult RedirectWithError(string frontendUrl, string message) =>
+        Redirect($"{frontendUrl}/login?error={Uri.EscapeDataString(message)}");
+
+    private sealed record OAuthAttempt(string FrontendOrigin, DateTime ExpiresAt);
 
     /// <summary>
     /// Exchange one-time auth code for JWT token
@@ -285,7 +356,7 @@ public class AuthController : ControllerBase
         => Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.IsLoopback;
 
     /// <summary>
-    /// Restricts OAuth redirect targets to configured FRONTEND_URL origins or loopback addresses
+    /// Restricts OAuth redirect targets to configured FRONTEND_URL origins
     /// so an untrusted returnUrl/state parameter cannot hijack the one-time exchange code.
     /// </summary>
     [NonAction]
@@ -310,8 +381,7 @@ public class AuthController : ControllerBase
         }
 
         var candidateOrigin = $"{candidateUri.Scheme}://{candidateUri.Authority}";
-        if (candidateUri.IsLoopback ||
-            configuredOrigins.Contains(candidateOrigin, StringComparer.OrdinalIgnoreCase))
+        if (configuredOrigins.Contains(candidateOrigin, StringComparer.OrdinalIgnoreCase))
         {
             return candidateOrigin;
         }
@@ -340,6 +410,8 @@ internal class GoogleUserInfo
 {
     public string Sub { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
+    [JsonPropertyName("email_verified")]
+    public bool EmailVerified { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Picture { get; set; } = string.Empty;
 }

@@ -43,7 +43,7 @@
             </tr>
             <tr>
               <td>Gmail</td>
-              <td><code>gmail.modify</code>, <code>gmail.compose</code></td>
+              <td><code>gmail.modify</code></td>
               <td>Dọn email rác theo quy tắc đã duyệt (chuyển vào Thùng rác 30 ngày, không xóa vĩnh viễn), tạo bản nháp trả lời AI, đọc email ngân hàng và lịch hẹn.</td>
             </tr>
             <tr>
@@ -79,7 +79,7 @@
           <strong>Lưu giữ &amp; Tự động dọn log:</strong> Nhật ký vận hành (<code>cleanup_logs</code>, <code>email_action_logs</code>, <code>drive_audit_logs</code>) và bản ghi đã xử lý xong tự động hết hạn hoặc được dọn dẹp sau <strong>30 ngày</strong>.
         </li>
         <li>
-          <strong>Kênh thông báo:</strong> Tóm tắt vận hành và cảnh báo bảo mật chỉ gửi tới Telegram Bot / Discord Webhook do chính chủ sở hữu cấu hình.
+          <strong>Kênh thông báo:</strong> Tóm tắt vận hành và cảnh báo bảo mật được gửi tới Telegram hoặc Discord do chủ sở hữu cấu hình. Nếu bật Messenger, bot Facebook gửi mức cảnh báo và đường dẫn đến trang tổng quan cho tài khoản Messenger của chủ sở hữu.
         </li>
       </ul>
     </section>

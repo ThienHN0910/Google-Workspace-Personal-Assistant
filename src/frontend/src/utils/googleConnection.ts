@@ -15,7 +15,13 @@ export function isGoogleDisconnectedError(error: unknown): boolean {
 }
 
 export const DEFAULT_GOOGLE_DISCONNECTED_MESSAGE =
-  'Tài khoản Google chưa được kết nối hoặc token đã hết hạn. Vui lòng đăng nhập lại.';
+  'Vui lòng kết nối Google Workspace để tiếp tục sử dụng tính năng này.';
+
+export function connectGoogleWorkspace(): void {
+  const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+  const returnUrl = encodeURIComponent(window.location.origin);
+  window.location.assign(`${baseUrl}/auth/google-redirect?returnUrl=${returnUrl}`);
+}
 
 /** Message to show in GoogleReconnectNotice for an error accepted by isGoogleDisconnectedError. */
 export function googleDisconnectedMessage(error: unknown): string {

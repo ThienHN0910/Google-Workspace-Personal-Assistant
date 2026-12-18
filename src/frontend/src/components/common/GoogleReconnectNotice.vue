@@ -15,14 +15,14 @@
       </div>
       <button type="button" class="btn-reconnect" @click="handleReconnect">
         <i class="pi pi-sync"></i>
-        <span>Kết nối lại Google</span>
+        <span>Kết nối Google Workspace</span>
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { DEFAULT_GOOGLE_DISCONNECTED_MESSAGE } from '@/utils/googleConnection';
+import { connectGoogleWorkspace, DEFAULT_GOOGLE_DISCONNECTED_MESSAGE } from '@/utils/googleConnection';
 
 withDefaults(
   defineProps<{
@@ -41,8 +41,7 @@ const emit = defineEmits<{
 
 const handleReconnect = () => {
   emit('reconnect');
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1';
-  window.location.href = `${baseUrl}/auth/google-redirect`;
+  connectGoogleWorkspace();
 };
 </script>
 
