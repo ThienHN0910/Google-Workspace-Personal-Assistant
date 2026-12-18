@@ -79,7 +79,7 @@
           <strong>Lưu giữ &amp; Tự động dọn log:</strong> Nhật ký vận hành (<code>cleanup_logs</code>, <code>email_action_logs</code>, <code>drive_audit_logs</code>) và bản ghi đã xử lý xong tự động hết hạn hoặc được dọn dẹp sau <strong>30 ngày</strong>.
         </li>
         <li>
-          <strong>Kênh thông báo:</strong> Tóm tắt vận hành và cảnh báo bảo mật được gửi tới Telegram hoặc Discord do chủ sở hữu cấu hình. Nếu bật Messenger, bot Facebook gửi mức cảnh báo và đường dẫn đến trang tổng quan cho tài khoản Messenger của chủ sở hữu.
+          <strong>Kênh thông báo:</strong> Khi chủ sở hữu bật Telegram, Discord hoặc Messenger, kênh đã chọn nhận nội dung báo cáo và cảnh báo. Tùy loại cảnh báo, nội dung có thể gồm tiêu đề thư hoặc số liệu thu chi. Tin Messenger được gửi riêng cho tài khoản chủ sở hữu đã cấu hình và có đường dẫn đến trang tổng quan.
         </li>
       </ul>
     </section>

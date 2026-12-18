@@ -124,21 +124,26 @@ public class NotificationServiceTests
     }
 
     [Fact]
-    public async Task SendNotificationAsync_EnabledMessengerSendsOnlyAlertTypeAndDashboardLink()
+    public async Task SendNotificationAsync_EnabledMessengerSendsPlainTextReportAndDashboardLink()
     {
         var (service, _, http) = CreateService(enableMessenger: true);
-        var title = $"Private email subject {Guid.NewGuid():N}";
-        await service.SendNotificationAsync(title, "Private financial data", "warning");
-        await service.SendNotificationAsync(title, "Private financial data", "warning");
+        var title = $"📊 Báo cáo {Guid.NewGuid():N}";
+        const string body = "<b>💳 Tài chính</b>: chi <b>12,345 ₫</b><br/>" +
+            "Email &amp; lịch: <a href=\"https://gopshub.example/calendar?view=week&amp;mode=compact\">Mở lịch</a>";
+        await service.SendNotificationAsync(title, body, "warning");
+        await service.SendNotificationAsync(title, body, "warning");
         await service.SendNotificationAsync("Routine activity", "Private note", "silent");
 
         var request = http.Requests.Single(r => r.Url!.Host == "bot.example");
         request.Authorization.Should().Be($"Bearer {new string('x', 32)}");
         using var payload = JsonDocument.Parse(request.Body);
         payload.RootElement.EnumerateObject().Select(p => p.Name).Should()
-            .BeEquivalentTo(["eventId", "type", "url"]);
+            .BeEquivalentTo(["eventId", "type", "url", "title", "message"]);
         payload.RootElement.GetProperty("eventId").GetGuid().Should().NotBeEmpty();
         payload.RootElement.GetProperty("type").GetString().Should().Be("warning");
+        payload.RootElement.GetProperty("title").GetString().Should().Be(title);
+        payload.RootElement.GetProperty("message").GetString().Should()
+            .Be("💳 Tài chính: chi 12,345 ₫\nEmail & lịch: Mở lịch (https://gopshub.example/calendar?view=week&mode=compact)");
         payload.RootElement.GetProperty("url").GetString().Should().Be("https://gopshub.example/dashboard");
         http.Requests.Should().HaveCount(3);
     }

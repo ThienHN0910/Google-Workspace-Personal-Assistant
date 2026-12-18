@@ -1,7 +1,9 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using GOpsHub.Application.Common.Interfaces;
 using GOpsHub.Domain.Entities;
 using GOpsHub.Domain.Interfaces;
@@ -13,6 +15,7 @@ namespace GOpsHub.Infrastructure.Alerting;
 
 public class NotificationService : INotificationService
 {
+    private const string TelegramLinkPattern = @"<a\s+href=""([^""]+)"">(.*?)</a>";
     private static readonly HttpClient MessengerHttpClient = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
         Timeout = TimeSpan.FromSeconds(8)
@@ -103,9 +106,25 @@ public class NotificationService : INotificationService
     /// <summary>Telegram-style HTML to Discord markdown.</summary>
     internal static string ToDiscordMarkdown(string text)
     {
-        var s = System.Text.RegularExpressions.Regex.Replace(text, @"<a\s+href=""([^""]+)"">(.*?)</a>", "[$2]($1)", System.Text.RegularExpressions.RegexOptions.Singleline);
+        var s = Regex.Replace(text, TelegramLinkPattern, "[$2]($1)", RegexOptions.Singleline);
         s = s.Replace("<b>", "**").Replace("</b>", "**").Replace("<i>", "*").Replace("</i>", "*").Replace("<code>", "`").Replace("</code>", "`");
-        return System.Net.WebUtility.HtmlDecode(s);
+        return WebUtility.HtmlDecode(s);
+    }
+
+    private static string ToMessengerPlainText(string text)
+    {
+        var withLinks = Regex.Replace(text, TelegramLinkPattern, link =>
+        {
+            var href = link.Groups[1].Value;
+            var label = link.Groups[2].Value;
+            return Uri.TryCreate(WebUtility.HtmlDecode(href), UriKind.Absolute, out var linkUri)
+                && linkUri.Scheme == Uri.UriSchemeHttps && string.IsNullOrEmpty(linkUri.UserInfo)
+                    ? $"{label} ({href})"
+                    : label;
+        }, RegexOptions.Singleline);
+        var withLineBreaks = Regex.Replace(withLinks, @"<br\s*/?>", "\n", RegexOptions.IgnoreCase);
+        var plain = Regex.Replace(withLineBreaks, @"</?(?:b|i|u|s|strong|em|code|pre)>", "", RegexOptions.IgnoreCase);
+        return WebUtility.HtmlDecode(plain).Trim();
     }
 
     public Task SendNotificationAsync(string title, string message, string type = "info", CancellationToken ct = default)
@@ -137,7 +156,7 @@ public class NotificationService : INotificationService
         if (string.Equals(type, SilentType, StringComparison.OrdinalIgnoreCase)) return;
         var key = $"{type}|{title}|{message}";
         var sendLegacy = TryClaimPush(RecentExternalPushes, key);
-        var messengerDelivery = SendMessengerAsync(key, type, ct);
+        var messengerDelivery = SendMessengerAsync(key, type, title, message, ct);
         if (!sendLegacy)
         {
             await messengerDelivery;
@@ -284,7 +303,7 @@ public class NotificationService : INotificationService
         await messengerDelivery;
     }
 
-    private async Task SendMessengerAsync(string key, string type, CancellationToken ct)
+    private async Task SendMessengerAsync(string key, string type, string title, string message, CancellationToken ct)
     {
         if (_messengerEndpoint == null || _messengerDashboard == null) return;
         if (!TryClaimPush(RecentMessengerPushes, key)) return;
@@ -298,7 +317,14 @@ public class NotificationService : INotificationService
         using var request = new HttpRequestMessage(HttpMethod.Post, _messengerEndpoint);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _messengerSecret);
         var eventId = Guid.NewGuid();
-        request.Content = JsonContent.Create(new { eventId, type = alertType, url = _messengerDashboard.AbsoluteUri });
+        request.Content = JsonContent.Create(new
+        {
+            eventId,
+            type = alertType,
+            url = _messengerDashboard.AbsoluteUri,
+            title = ToMessengerPlainText(title),
+            message = ToMessengerPlainText(message)
+        });
         try
         {
             using var response = await _messengerClient.SendAsync(request, ct);

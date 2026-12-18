@@ -34,7 +34,7 @@ The state where Google rejected the admin's refresh token (`invalid_grant`). Goo
 _Avoid_: TokenExpired, LoginBroken
 
 **DailyDigest**:
-The single evening Telegram/Discord summary (cleaned mail, day's income/expense, pending approvals, Drive alerts, AI usage, Google health) that replaces per-event pings for routine events.
+The single evening summary sent through the configured alert channels (cleaned mail, daily income and expenses, pending approvals, Drive alerts, AI usage, and Google health) in place of per-event pings for routine events.
 _Avoid_: DailyReport, SummaryPing
 
 **SilentNotification**:
@@ -42,4 +42,4 @@ A notification of type `silent`: shown to the admin on the dashboard via SignalR
 _Avoid_: LowPriorityAlert
 
 **Messenger Alert**:
-An optional private Facebook Page message that gives the owner an alert severity and a link to the GOpsHub dashboard. Delivery depends on the Page's messaging window with the owner.
+An optional private Facebook Page message with the alert title, report or alert details, and a link to the GOpsHub dashboard. Delivery depends on the Page's messaging window with the owner.
