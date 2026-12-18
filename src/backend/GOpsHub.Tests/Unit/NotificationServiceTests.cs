@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
 using GOpsHub.Domain.Entities;
@@ -19,14 +20,43 @@ public class NotificationServiceTests
     {
         public ConcurrentQueue<(Uri? Url, string Body, string? Authorization)> Requests { get; } = new();
         public Func<string?, Task>? BeforeResponse { get; init; }
+        public Func<string?, HttpResponseMessage>? Response { get; init; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var body = request.Content != null ? await request.Content.ReadAsStringAsync(cancellationToken) : string.Empty;
             Requests.Enqueue((request.RequestUri, body, request.Headers.Authorization?.ToString()));
             if (BeforeResponse != null) await BeforeResponse(request.RequestUri?.Host);
-            return new HttpResponseMessage(HttpStatusCode.OK);
+            return Response?.Invoke(request.RequestUri?.Host) ?? new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = request.RequestUri?.Host == "bot.example" ? JsonContent.Create(new { status = "sent" }) : null
+            };
         }
+    }
+
+    [Fact]
+    public async Task SendNotificationAsync_RerunAfterMessengerWindowOpens_OnlyRetriesMessenger()
+    {
+        var attempts = 0;
+        var handler = new RecordingHttpHandler
+        {
+            Response = host => new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = host == "bot.example"
+                    ? JsonContent.Create(new { status = ++attempts == 1 ? "outside_window" : "sent" })
+                    : null
+            }
+        };
+        var (service, _, _) = CreateService(enableMessenger: true, handler: handler);
+        var title = $"Daily digest {Guid.NewGuid():N}";
+
+        await service.SendNotificationAsync(title, "Unchanged digest");
+        await service.SendNotificationAsync(title, "Unchanged digest");
+        await service.SendNotificationAsync(title, "Unchanged digest");
+
+        handler.Requests.Count(r => r.Url?.Host == "bot.example").Should().Be(2);
+        handler.Requests.Count(r => r.Url?.Host == "discord.example").Should().Be(1);
+        handler.Requests.Count(r => r.Url?.Host == "api.telegram.org").Should().Be(1);
     }
 
     private static (NotificationService Service, IClientProxy ClientProxy, RecordingHttpHandler Http) CreateService(

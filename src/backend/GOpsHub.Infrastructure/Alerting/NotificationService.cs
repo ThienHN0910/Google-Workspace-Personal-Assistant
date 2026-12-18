@@ -76,6 +76,7 @@ public class NotificationService : INotificationService
 
     // Same title+message pushed to Telegram/Discord at most once per window (stops 429/quota alert storms).
     private static readonly Dictionary<string, DateTime> RecentExternalPushes = new();
+    private static readonly Dictionary<string, DateTime> RecentMessengerPushes = new();
     private static readonly object DedupeLock = new();
     private static readonly TimeSpan DedupeWindow = TimeSpan.FromHours(6);
 
@@ -85,22 +86,17 @@ public class NotificationService : INotificationService
     /// </summary>
     public const string SilentType = "silent";
 
-    private static bool ShouldPushExternally(string type, string title, string message)
+    private static bool TryClaimPush(Dictionary<string, DateTime> recentPushes, string key)
     {
-        if (string.Equals(type, SilentType, StringComparison.OrdinalIgnoreCase)) return false;
-
         var now = DateTime.UtcNow;
-        var key = $"{type}|{title}|{message}";
         lock (DedupeLock)
         {
-            foreach (var expiredKey in RecentExternalPushes.Where(kv => now - kv.Value > DedupeWindow).Select(kv => kv.Key).ToList())
+            foreach (var expiredKey in recentPushes.Where(kv => now - kv.Value >= DedupeWindow).Select(kv => kv.Key).ToList())
             {
-                RecentExternalPushes.Remove(expiredKey);
+                recentPushes.Remove(expiredKey);
             }
 
-            if (RecentExternalPushes.TryGetValue(key, out var last) && now - last < DedupeWindow) return false;
-            RecentExternalPushes[key] = now;
-            return true;
+            return recentPushes.TryAdd(key, now);
         }
     }
 
@@ -138,8 +134,15 @@ public class NotificationService : INotificationService
         }
 
         // Routine events stay on the dashboard; the daily digest summarises them for Telegram/Discord.
-        if (!ShouldPushExternally(type, title, message)) return;
-        var messengerDelivery = SendMessengerAsync(type, ct);
+        if (string.Equals(type, SilentType, StringComparison.OrdinalIgnoreCase)) return;
+        var key = $"{type}|{title}|{message}";
+        var sendLegacy = TryClaimPush(RecentExternalPushes, key);
+        var messengerDelivery = SendMessengerAsync(key, type, ct);
+        if (!sendLegacy)
+        {
+            await messengerDelivery;
+            return;
+        }
 
         // 2. Resolve Dynamic Settings from Database (if available) with fallback to env
         string? discordWebhook = _discordWebhookUrl;
@@ -281,9 +284,10 @@ public class NotificationService : INotificationService
         await messengerDelivery;
     }
 
-    private async Task SendMessengerAsync(string type, CancellationToken ct)
+    private async Task SendMessengerAsync(string key, string type, CancellationToken ct)
     {
         if (_messengerEndpoint == null || _messengerDashboard == null) return;
+        if (!TryClaimPush(RecentMessengerPushes, key)) return;
 
         var alertType = type.ToLowerInvariant() switch
         {
@@ -293,16 +297,35 @@ public class NotificationService : INotificationService
         };
         using var request = new HttpRequestMessage(HttpMethod.Post, _messengerEndpoint);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _messengerSecret);
-        request.Content = JsonContent.Create(new { eventId = Guid.NewGuid(), type = alertType, url = _messengerDashboard.AbsoluteUri });
+        var eventId = Guid.NewGuid();
+        request.Content = JsonContent.Create(new { eventId, type = alertType, url = _messengerDashboard.AbsoluteUri });
         try
         {
             using var response = await _messengerClient.SendAsync(request, ct);
             if (!response.IsSuccessStatusCode)
-                _logger.LogWarning("Messenger notification was rejected ({StatusCode}).", (int)response.StatusCode);
+            {
+                _logger.LogWarning("Messenger relay rejected alert {EventId} (HTTP {StatusCode}).", eventId, (int)response.StatusCode);
+                return;
+            }
+
+            var relay = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
+            var outcome = relay.ValueKind == JsonValueKind.Object
+                && relay.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.String
+                ? status.GetString()
+                : null;
+            if (outcome == "outside_window")
+            {
+                // The bot skipped this alert before calling Meta. A rerun can try Messenger again.
+                lock (DedupeLock)
+                    RecentMessengerPushes.Remove(key);
+            }
+
+            _logger.LogInformation("Messenger relay outcome for alert {EventId}: {Outcome}.", eventId,
+                outcome is "sent" or "duplicate" or "outside_window" ? outcome : "unknown");
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            _logger.LogWarning("Messenger notification request failed ({FailureType}).", ex.GetType().Name);
+            _logger.LogWarning("Messenger relay request for alert {EventId} failed ({FailureType}).", eventId, ex.GetType().Name);
         }
     }
 }
